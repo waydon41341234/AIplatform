@@ -14,13 +14,14 @@ MIME = {'.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp'}
 
 # 单文件体积上限 15.5 MB（发布 Artifact 的页面上限 16MB）。AI 一键设计的两套 21 套素材只在单文件里重压一份更小的（源文件不动，
 # 多文件版照旧用原图）：画布上入口图标最大约 40 CSS px、Banner 约 355 CSS px 宽，缩到下面的尺寸肉眼看不出差别。
-#   ai-tpl（Claude 免费模版）：入口图标 96×96 → 56×56（q72，透明 q50）；Banner 720×212 → 640×188 q52
+#   ai-tpl（Claude 免费模版）：入口图标 96×96 → 56×56（q72，透明 q50）；Banner 720×212 → 640×188 q50
 #   ai-codex（「生成 3 套」结果）：入口图标 64×64 → 56×56（同上）；Banner 690×203 → 640×188 q55
 # 没装 Pillow 时照原样内嵌；写完后检查体积，超过上限就报错退出（退出码 1），不会悄悄生成一个超限的单文件（11-28 QA）。
 SHRINK = [
     (re.compile(r'^ai-tpl/[^/]+/(acct|bn|gm)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
-    (re.compile(r'^ai-tpl/[^/]+/banner-\d\.webp$'), {'width': 640, 'quality': 52}),
+    (re.compile(r'^ai-tpl/[^/]+/banner-\d\.webp$'), {'width': 640, 'quality': 50}),
     (re.compile(r'^ai-codex/[^/]+/banner\.webp$'), {'width': 640, 'quality': 50}),
+    (re.compile(r'^ai-jackpot/\w+\.webp$'), {'width': 480, 'quality': 50}),  # 彩金池 AI 底图 7 张（11-30）702×160 → 480×109，画布显示 351 宽
     (re.compile(r'^ai-codex/[^/]+/(acct|bn|gm|notice)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
 ]
 try:
