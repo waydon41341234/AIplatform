@@ -598,3 +598,6 @@ body.ct-resizing, body.ct-resizing * { cursor: ns-resize !important; user-select
 .ct-rsz.is-on[data-w]::before { content: attr(data-w); left: 8px; top: 50%; bottom: auto; width: auto; padding: 2px 8px; border-radius: 6px; background: var(--text); color: var(--bg-canvas, #000); font-size: var(--fs-caption); line-height: var(--lh-caption); white-space: nowrap; }
 .ct-rsz.is-r.is-on[data-w]::before { left: auto; right: 8px; }
 body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-select: none; }
+
+/* 区块工具条删除按钮用红色（11-30，Figma 区块工具条 · 竖向 ib-删除 绑 color/status/error） */
+.ct-tb[data-act="ctDel"]:not(:disabled) { color: var(--error); }
