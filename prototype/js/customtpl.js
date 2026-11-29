@@ -212,11 +212,11 @@
     B3: () => pad(`<div class="rel">${IM('100%', 320)}${dots('is-in')}</div>`),
     // B4 = 综合版1 的 Banner：矮版圆角 710×208，小指示器在图内（11-30，WF/Banner 66225:65646）
     B4: () => pad(`<div class="rel">${IM('100%', 208)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
-    // B5~B8 = 4 种尺寸（11-30，WF/Banner 66229:408874…）：大 1080×490 / 中 1020×374（暂定）/ 通用 1020×300 / 小 386×244 双列；线框按 710 宽等比显示
-    B5: () => pad(`<div class="rel">${IM('100%', 322)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
-    B6: () => pad(`<div class="rel">${IM('100%', 260)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
+    // B5~B8 = 4 种尺寸（11-30，WF/Banner 66229:408874…，规格按 11-26 定）：大 750×340 通栏（上传 1500×680）/ 中 750×221 通栏直角（1020×300）/ 通用 710×209（1020×300）/ 小 230×146 一行 3 张（320×202）
+    B5: () => `<div class="rel">${IM('100%', 340, 'border-radius:0')}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`,
+    B6: () => `<div class="rel">${IM('100%', 221, 'border-radius:0')}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`,
     B7: () => pad(`<div class="rel">${IM('100%', 209)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
-    B8: () => pad(`<div class="wf-row" style="gap:20px">${IM(345, 218)}${IM(345, 218)}</div>`),
+    B8: () => pad(`<div class="wf-row" style="gap:10px">${IM(230, 146, 'border-radius:16px')}${IM(230, 146, 'border-radius:16px')}${IM(230, 146, 'border-radius:16px')}</div>`),
     // 公告栏
     N1: () => pad(`<div class="wf-ntc">${DT(26)}${LN('auto', 14, 'flex:1')}<i class="wf-sq"></i></div>`),
     N2: () => pad(`<div class="wf-ntc">${DT(26)}${LN('auto', 14, 'flex:1')}<i class="wf-sq"></i>${BT(t('ct/wf-more'), false, 'height:36px;font-size:20px;padding:0 16px')}</div>`),
