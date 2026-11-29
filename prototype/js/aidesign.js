@@ -995,7 +995,7 @@
     const nk = x.customCount(), kept = nk ? `<div class="p-note">${ic('lock-fill', 'ic-16')}${t('ad/kept', { n: nk })}</div>` : ''; // 当前真实设计里改过的颜色（面板渲染时 E.D 就是真实设计，预览只换画布）
     // 余额不够也照样能点：走 costConfirm，主按钮变「去充值」
     const genBtn = `<button class="btn btn-primary btn-block" data-act="adEGen">${ic('sparkle-fill', 'ic-16')}${t('ad/e-gen', { c: AD_COST })}</button>`;
-    return `<div class="ad-epanel">${styles}${tplSec(a, mobile)}${refSec}${icsSec}${colorSec}${promptSec}${kept}<div class="ad-egen">${genBtn}${balLine()}</div></div>`;
+    return `<div class="ad-epanel">${styles}${refSec}${icsSec}${colorSec}${promptSec}${kept}<div class="ad-egen">${genBtn}${balLine()}</div></div>`;
   }
   // 参数小标签（Figma ad/sum-*）：风格 · 图标：金属质感（跟随）· 主色：风格默认
   function sumChips(p) {
@@ -1052,7 +1052,7 @@
     return `<div class="ad-tprompt ${a.more ? 'is-open' : ''}"><div class="ad-tp-hd">${ic('sparkle-fill', 'ic-16')}<b>${t('ad/tpl-prompt')}</b></div><div class="ad-tp-tx" data-tptx>${esc(tx)}</div>
       <div class="ad-tp-ft"><button class="ad-tp-btn" data-act="adECopy">${t('ad/tpl-copy')}</button><button class="ad-tp-btn" data-act="adERewrite">${t('ad/tpl-rewrite')}</button><button class="ad-tp-more" data-act="adEMore">${t(a.more ? 'ad/less' : 'ad/tpl-expand')}</button></div></div>`; // Figma D2：两个 40 高胶囊按钮（无图标）+ 蓝字「展开」
   }
-  // 「{风格} · 3 套模版」（Figma 440:334066 / 手机 440:335401）：点一套 = 画布预览，套用免费；选中后出提示词 + 应用 / 放弃
+  // （11-30 Waydon「删掉免费模版」：面板不再渲染这一区；函数留着，Figma 区块已隐藏）「{风格} · 3 套模版」（Figma 440:334066 / 手机 440:335401）：点一套 = 画布预览，套用免费；选中后出提示词 + 应用 / 放弃
   function tplSec(a, mobile) {
     const q = a.p, list = tplsOf(q.style); if (!list.length) return '';
     const gen = a.stage === 'gen';
