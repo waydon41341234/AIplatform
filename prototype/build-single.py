@@ -20,7 +20,7 @@ MIME = {'.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp'}
 SHRINK = [
     (re.compile(r'^ai-tpl/[^/]+/(acct|bn|gm)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
     (re.compile(r'^ai-tpl/[^/]+/banner-\d\.webp$'), {'width': 640, 'quality': 52}),
-    (re.compile(r'^ai-codex/[^/]+/banner\.webp$'), {'width': 640, 'quality': 55}),
+    (re.compile(r'^ai-codex/[^/]+/banner\.webp$'), {'width': 640, 'quality': 50}),
     (re.compile(r'^ai-codex/[^/]+/(acct|bn|gm|notice)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
 ]
 try:
@@ -59,8 +59,8 @@ def data_uri(name):
 
 # 递归收集 assets（含 thumbs/ 子目录），key 是相对 assets/ 的路径
 # AI 风格模版 / Codex 21 套的 thumb.webp 只是 Figma 对照图，原型里卡片是实时渲染，不打进单文件（省 ~1.7MB）
-# 自定义模版 12 张配色版本整页图（~5.5MB）不内嵌，发布 Artifact 时作为附带文件 assets/custom-tpl/result-X-风格.jpg
-SKIP = re.compile(r'^(ai-(tpl|codex)/[^/]+/thumb\.webp|custom-tpl/(result|banner)-[A-D]-\w+\.jpg)$')
+# 自定义模版 12 张配色版本整页图（~5.5MB）+ 经典蓝白结果图 result-classic.jpg 不内嵌，发布 Artifact 时作为附带文件 assets/custom-tpl/*.jpg
+SKIP = re.compile(r'^(ai-(tpl|codex)/[^/]+/thumb\.webp|custom-tpl/(result|banner)-[A-D]-\w+\.jpg|custom-tpl/result-classic\.jpg)$')
 assets = {p.relative_to(ROOT / 'assets').as_posix(): data_uri(p.relative_to(ROOT / 'assets').as_posix())
           for p in sorted((ROOT / 'assets').rglob('*')) if p.suffix in MIME and not SKIP.match(p.relative_to(ROOT / 'assets').as_posix())}
 html = (ROOT / 'index.html').read_text(encoding='utf-8')

@@ -376,7 +376,7 @@
   // 全站 .avatar（顶部栏、账户弹层、我的）都读根节点 CSS 变量 --av-img，所以只在这里设一次，不改各处模板
   const AVS = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'];
   const avAcct = () => (S.auth && S.auth.key) || 'default';
-  const avCur = () => (window.LS.get('avatar', {}) || {})[avAcct()] || 'a1';
+  const avCur = () => (window.LS.get('avatar', {}) || {})[avAcct()] || 'a7'; // 默认头像 a7 红熊猫（11-30）
   const avSrc = (v) => (AVS.includes(v) ? `assets/avatars/${v}.webp` : v); // 给 <img src>：单文件版由 build-single 的 innerHTML 钩子换成内嵌数据
   const avCss = (v) => (AVS.includes(v) ? (window.A_ && window.A_[`avatars/${v}.webp`]) || new URL(avSrc(v), location.href).href : v); // CSS 变量里要绝对地址
   let avLast = null;
