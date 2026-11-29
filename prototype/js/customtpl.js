@@ -159,7 +159,7 @@
     doc: okDoc(saved.doc) ? saved.doc : null, last: migLast(saved.last),
     sel: null, picker: false, pick: 'A', stage: 'edit', gen: null, res: null, past: [], future: [],
     zoom: 55, msheet: null, preview: false, rtab: 'ai', dlg: null, spec: false, open: null, // open：左栏展开选布局的模块 id
-    lc: false, rc: false, taH: 0, ref: null, // 11-30 v3：lc/rc 左右栏收起；taH 提示词框拖动后的高度（0 = 默认）；ref 参考图 {src, st: 'up'|'read'|'done'}
+    lc: false, rc: false, taH: 0, ref: null, lw: (LS.get('ct.w') || {}).lw || 0, rw: (LS.get('ct.w') || {}).rw || 0, // lw/rw：拖边线调过的左右栏宽度（0 = 默认 264 / 340） // 11-30 v3：lc/rc 左右栏收起；taH 提示词框拖动后的高度（0 = 默认）；ref 参考图 {src, st: 'up'|'read'|'done'}
   }, migCmp(saved))); // tag：选中的风格标签（null = 不选）；prompt：提示词；auto：提示词是标签默认、没改过（切语言跟着换）
   // 没改过的默认提示词跟着当前语言
   const syncAuto = () => { if (C.auto && C.tag) C.prompt = defPrompt(C.tag); };
@@ -378,7 +378,7 @@
       <button class="ct-chip ${C.spec ? 'is-on' : ''}" data-act="ctSpec" aria-expanded="${C.spec}" aria-haspopup="dialog">${ic('cube-fill')}<span class="ellipsis">${esc(t('ct/spec-chip'))}</span>${ic('caret-down', 'ct-chev')}</button></div>
       ${ref ? refCard() : ''}
       <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" maxlength="${PMAX}" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(C.prompt)}</textarea>
-        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('image-fill', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical-fill', 'ic-16')}</span>` : ''}</div></div>
+        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('image-fill', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
       ${ref ? `<div class="ct-ta-handle" data-ct-grip role="separator" aria-orientation="horizontal" aria-label="${esc(t('ct/resize-tip'))}" title="${esc(t('ct/resize-tip'))}"><i></i></div>` : ''}
       <p class="caption faint ct-phint">${esc(t('ct/prompt-hint'))}</p>
       ${C.spec && !m ? specPop() : ''}</div>`;
@@ -490,14 +490,17 @@
     const quick = side === 'l' ? `<span class="ct-rail-q is-sec">${ic('squares-four-fill', 'ic-16')}</span>` : `<span class="ct-rail-q is-pri">${ic('sparkle-fill', 'ic-16')}</span>`;
     return `<button class="ct-rail is-${side}" data-act="ctColl" data-arg="${side}" title="${esc(t('ct/expand'))} · ${esc(lab)}" aria-label="${esc(t('ct/expand'))} · ${esc(lab)}"><span class="ct-rail-x ibtn ibtn-sm">${ic('sidebar-simple-fill', 'ic-16')}</span><i class="ct-rail-div"></i>${quick}<span class="ct-rail-lab">${esc(lab)}</span></button>`;
   }
+  // 拖边线调宽（Figma V3-D10 66227:72058）：左栏 220–400、右栏 300–480，双击边线恢复默认；拖的时候只改宽度，松手记住（本机）
+  const RSZ = { l: [220, 400], r: [300, 480] };
+  const rszHtml = (side) => `<div class="ct-rsz is-${side}" data-ct-rsz="${side}" role="separator" aria-orientation="vertical" aria-label="${esc(t('ct/resize-w'))}" title="${esc(t('ct/resize-w'))}"></div>`;
   function deskView() {
     const gen = C.stage === 'gen';
     return `<div class="ct ${gen ? 'is-gen' : ''}">
       <header class="ct-top"><button class="ibtn ibtn-sm" data-act="ctBack" title="${esc(t('nav/home'))}" aria-label="${esc(t('nav/home'))}">${ic('caret-left')}</button><b class="ct-name ellipsis">${esc(t('ct/title'))}</b><span class="ct-saved">${ic('check-circle-fill', 'ic-16')}${esc(t('ct/saved'))}</span>${window.demoTag ? window.demoTag() : ''}${devSeg()}
         <span class="spacer"></span>${undoRedo()}</header>
-      <div class="ct-body">${C.lc ? railHtml('l') : `<nav class="ct-left" data-sk="ct-left">${libHtml()}</nav>`}
+      <div class="ct-body">${C.lc ? railHtml('l') : `<nav class="ct-left" data-sk="ct-left" ${C.lw ? `style="width:${C.lw}px"` : ''}>${libHtml()}</nav>${rszHtml('l')}`}
         <div class="ct-cwrap"><main class="ct-canvas" data-sk="ct-canvas" data-act="ctBg">${canvasHtml()}</main><div class="ct-cvtag">${esc(t('ct/cv-tag'))}</div>${zoomCtl()}</div>
-        ${C.rc && !gen ? railHtml('r') : `<aside class="ct-right" data-sk="ct-right">${gen ? genPanel() : aiPanel()}</aside>`}</div></div>${layers()}`;
+        ${C.rc && !gen ? railHtml('r') : `${rszHtml('r')}<aside class="ct-right" data-sk="ct-right" ${C.rw ? `style="width:${C.rw}px"` : ''}>${gen ? genPanel() : aiPanel()}</aside>`}</div></div>${layers()}`;
   }
   // 手机（Figma N-M1 66206:32773）：底部只有「模块」+「AI 生成」两个按钮
   function mobileView() {
@@ -764,6 +767,17 @@
         }, 1800);
       } });
   };
+  document.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest && e.target.closest('[data-ct-rsz]'); if (!g) return;
+    const side = g.dataset.ctRsz, pane = document.querySelector(side === 'l' ? '.ct-left' : '.ct-right'); if (!pane) return;
+    e.preventDefault();
+    const x0 = e.clientX, w0 = pane.getBoundingClientRect().width, [mn, mx] = RSZ[side]; let w = w0;
+    document.body.classList.add('ct-resizing-w'); g.classList.add('is-on');
+    const mv = (ev) => { const dx = ev.clientX - x0; w = Math.round(Math.max(mn, Math.min(mx, w0 + (side === 'l' ? dx : -dx)))); pane.style.width = w + 'px'; g.dataset.w = w; };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.classList.remove('ct-resizing-w'); g.classList.remove('is-on'); C[side + 'w'] = w; LS.set('ct.w', { lw: C.lw, rw: C.rw }); window.render(); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  });
+  document.addEventListener('dblclick', (e) => { const g = e.target.closest && e.target.closest('[data-ct-rsz]'); if (!g) return; C[g.dataset.ctRsz + 'w'] = 0; LS.set('ct.w', { lw: C.lw, rw: C.rw }); window.render(); });
   // 提示词框拖动加高：下边的拖动条 / 右下角把手，上下拖（120 ~ 560）；拖的时候只改高度不重渲染，松手记住
   document.addEventListener('pointerdown', (e) => {
     const g = e.target.closest && e.target.closest('[data-ct-grip]'); if (!g) return;

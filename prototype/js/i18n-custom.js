@@ -323,6 +323,7 @@ Object.assign(window.I18N, {
   'ct/expand': ['展开', '展開', 'Expand', 'Mở rộng'],
   'ct/rail-lib': ['模块库', '模組庫', 'Modules', 'Mô-đun'],
   'ct/rail-ai': ['AI 生成', 'AI 生成', 'AI', 'AI'],
+  'ct/resize-w': ['左右拖动调整宽度，双击恢复', '左右拖動調整寬度，雙擊恢復', 'Drag to resize, double-click to reset', 'Kéo để đổi độ rộng, nhấp đúp để đặt lại'],
   'ct/resize-tip': ['上下拖动调整高度', '上下拖動調整高度', 'Drag to resize', 'Kéo để đổi chiều cao'],
   'ct/ref-btn': ['参考图', '參考圖', 'Reference', 'Ảnh tham khảo'],
   'ct/ref-title': ['参考图 · 原型或效果图', '參考圖 · 原型或效果圖', 'Reference · wireframe or design', 'Ảnh tham khảo · khung hoặc thiết kế'],

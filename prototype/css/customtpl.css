@@ -252,12 +252,12 @@ body.ct-dragging, body.ct-dragging * { cursor: grabbing !important; user-select:
 .ct-res-body { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; align-items: flex-start; gap: var(--space-32); padding: var(--space-24) var(--space-24) var(--space-32); }
 .ct-rcol { flex: none; width: 377px; }
 .ct-rh { display: flex; flex-direction: column; margin-bottom: var(--space-12); }
-.ct-rframe { height: calc(100dvh - 64px - 130px); min-height: 420px; overflow: auto; border-radius: var(--radius-md); background: var(--wf-page); }
+.ct-rframe { overflow: hidden; border-radius: var(--radius-md); background: var(--wf-page); }
 .ct-rframe.is-img { background: var(--bg-surface); }
 .ct-rframe.is-on { outline: 2px solid var(--brand); }
 .ct-rframe img { display: block; width: 100%; height: auto; }
-.ct-rarrow { flex: none; align-self: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill-2); display: flex; align-items: center; justify-content: center; }
-.ct-rcard { flex: none; width: 330px; margin-top: 52px; padding: var(--space-20); border-radius: var(--radius-lg); background: var(--bg-surface); display: flex; flex-direction: column; gap: var(--space-12); }
+.ct-rarrow { flex: none; align-self: flex-start; position: sticky; top: 320px; margin-top: 320px; width: 40px; height: 40px; border-radius: 50%; background: var(--fill-2); display: flex; align-items: center; justify-content: center; }
+.ct-rcard { flex: none; width: 330px; margin-top: 52px; position: sticky; top: 0; padding: var(--space-20); border-radius: var(--radius-lg); background: var(--bg-surface); display: flex; flex-direction: column; gap: var(--space-12); }
 .ct-rcard h3 { margin: 0 0 4px; font-size: var(--fs-title-sm); font-weight: 600; }
 .ct-rrow { display: flex; justify-content: space-between; align-items: center; gap: var(--space-12); font-size: var(--fs-body-sm); }
 .ct-rv { display: inline-flex; align-items: center; gap: var(--space-8); text-align: right; }
@@ -300,7 +300,7 @@ body.ct-dragging, body.ct-dragging * { cursor: grabbing !important; user-select:
 .ct-res.is-m .ct-res-m { flex: 1; min-height: 0; overflow: auto; padding: var(--space-12) var(--space-16); display: flex; flex-direction: column; gap: var(--space-12); }
 .ct-rseg { flex: none; width: max-content; }
 .ct-rseg .seg-opt { padding: 0 var(--space-16); }
-.ct-res.is-m .ct-rframe { flex: 1; height: auto; min-height: 360px; outline: 2px solid var(--brand); }
+.ct-res.is-m .ct-rframe { flex: none; height: auto; outline: 2px solid var(--brand); }
 .ct-rinfo { display: flex; align-items: center; gap: var(--space-8); flex: none; }
 .ct-rbar { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); padding: var(--space-12) var(--space-16) calc(var(--space-12) + env(safe-area-inset-bottom)); background: var(--bg-surface); border-top: var(--stroke-hairline) solid var(--border); }
 
@@ -589,3 +589,12 @@ body.ct-resizing, body.ct-resizing * { cursor: ns-resize !important; user-select
 .ct-ref-go:hover { background: color-mix(in srgb, var(--brand) 26%, transparent); }
 .ct-ai-body.is-m .ct-ref-go { height: 40px; }
 .ct-ai-body.is-m { overflow-x: hidden; }
+/* 左右栏拖边线调宽（Figma V3-D10）：0 宽分隔条 + 8px 感应区，悬停 / 拖动显示主色线，拖动中显示宽度 */
+.ct-rsz { position: relative; flex: none; width: 0; z-index: 30; }
+.ct-rsz::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; cursor: col-resize; touch-action: none; }
+.ct-rsz::after { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--brand); opacity: 0; transition: opacity .12s; pointer-events: none; }
+.ct-rsz:hover::after { opacity: .5; }
+.ct-rsz.is-on::after { opacity: 1; }
+.ct-rsz.is-on[data-w]::before { content: attr(data-w); left: 8px; top: 50%; bottom: auto; width: auto; padding: 2px 8px; border-radius: 6px; background: var(--text); color: var(--bg-canvas, #000); font-size: var(--fs-caption); line-height: var(--lh-caption); white-space: nowrap; }
+.ct-rsz.is-r.is-on[data-w]::before { left: auto; right: 8px; }
+body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-select: none; }
