@@ -20,7 +20,7 @@ MIME = {'.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp'}
 SHRINK = [
     (re.compile(r'^ai-tpl/[^/]+/(acct|bn|gm)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
     (re.compile(r'^ai-tpl/[^/]+/banner-\d\.webp$'), {'width': 640, 'quality': 52}),
-    (re.compile(r'^ai-codex/[^/]+/banner\.webp$'), {'width': 640, 'quality': 55}),
+    (re.compile(r'^ai-codex/[^/]+/banner\.webp$'), {'width': 640, 'quality': 50}),
     (re.compile(r'^ai-codex/[^/]+/(acct|bn|gm|notice)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
 ]
 try:

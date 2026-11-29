@@ -319,6 +319,10 @@ Object.assign(window.I18N, {
   'ct/grp-general-sub': ['由当前首页反推', '由當前首頁反推', 'From current homepage', 'Từ trang chủ hiện tại'],
   // 11-30 简化 v3（Figma V3-D1 66224:55825…）：侧栏收起 / 竖向工具条 / 提示词框拖动加高 / 参考图生成提示词 / Banner B4
   'ct/o-B4': ['综合版1 · 矮版圆角', '綜合版1 · 矮版圓角', 'All-in-One 1 · short rounded', 'Tổng hợp 1 · thấp bo góc'],
+  'ct/o-B5': ['大尺寸 · 1080×490', '大尺寸 · 1080×490', 'Large · 1080×490', 'Lớn · 1080×490'],
+  'ct/o-B6': ['中尺寸 · 1020×374', '中尺寸 · 1020×374', 'Medium · 1020×374', 'Vừa · 1020×374'],
+  'ct/o-B7': ['通用尺寸 · 1020×300', '通用尺寸 · 1020×300', 'Standard · 1020×300', 'Chuẩn · 1020×300'],
+  'ct/o-B8': ['小尺寸 · 386×244 双列', '小尺寸 · 386×244 雙列', 'Small · 386×244 ×2', 'Nhỏ · 386×244 ×2'],
   'ct/collapse': ['收起', '收起', 'Collapse', 'Thu gọn'],
   'ct/expand': ['展开', '展開', 'Expand', 'Mở rộng'],
   'ct/rail-lib': ['模块库', '模組庫', 'Modules', 'Mô-đun'],

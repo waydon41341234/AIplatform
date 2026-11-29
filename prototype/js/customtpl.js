@@ -16,7 +16,7 @@
     topbar: { ic: 'browser-fill', fixed: true, opts: ['T1', 'T2', 'T3', 'T4'] },
     bottomnav: { ic: 'rows-fill', fixed: true, opts: ['BN1', 'BN2'] },
     float: { ic: 'push-pin-fill', fixed: true, opts: ['X1', 'X2'] },
-    banner: { ic: 'image-fill', opts: ['B1', 'B2', 'B3', 'B4'] },
+    banner: { ic: 'image-fill', opts: ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'] },
     notice: { ic: 'bell-fill', opts: ['N1', 'N2', 'N3', 'N4'] },
     account: { ic: 'dots-nine-fill', opts: ['M1', 'M2', 'M3'] },
     gamemenu: { ic: 'diamonds-four-fill', opts: ['G1', 'G2', 'G3', 'G4'] },
@@ -212,6 +212,11 @@
     B3: () => pad(`<div class="rel">${IM('100%', 320)}${dots('is-in')}</div>`),
     // B4 = 综合版1 的 Banner：矮版圆角 710×208，小指示器在图内（11-30，WF/Banner 66225:65646）
     B4: () => pad(`<div class="rel">${IM('100%', 208)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
+    // B5~B8 = 4 种尺寸（11-30，WF/Banner 66229:408874…）：大 1080×490 / 中 1020×374（暂定）/ 通用 1020×300 / 小 386×244 双列；线框按 710 宽等比显示
+    B5: () => pad(`<div class="rel">${IM('100%', 322)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
+    B6: () => pad(`<div class="rel">${IM('100%', 260)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
+    B7: () => pad(`<div class="rel">${IM('100%', 209)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
+    B8: () => pad(`<div class="wf-row" style="gap:20px">${IM(345, 218)}${IM(345, 218)}</div>`),
     // 公告栏
     N1: () => pad(`<div class="wf-ntc">${DT(26)}${LN('auto', 14, 'flex:1')}<i class="wf-sq"></i></div>`),
     N2: () => pad(`<div class="wf-ntc">${DT(26)}${LN('auto', 14, 'flex:1')}<i class="wf-sq"></i>${BT(t('ct/wf-more'), false, 'height:36px;font-size:20px;padding:0 16px')}</div>`),
@@ -254,15 +259,17 @@
     if (h === 'H2') return `<div class="wf-zh"><i class="wf-bar"></i>${LN(130, 22)}${LN(80, 12)}</div>`;
     return `<div class="wf-zh">${LN(150, 22)}<span class="grow"></span><span class="wf-txt">${esc(t('ct/wf-all'))}</span>${DT(32)}${DT(32)}</div>`;
   }
-  const cell = () => `<span class="wf-cell">${IM('100%', 'auto', 'aspect-ratio:1')}${LN('60%', 12, 'margin-top:10px')}</span>`;
+  // 格子形状跟卡片样式走（11-30，Figma V3-D13 66232:11796）：[宽高比, 占格宽, 圆角]
+  const SHAPE = { classic: ['1', '76.5%', '16px'], western: ['3 / 4', '100%', '28px'], portrait: ['3 / 4', '88%', '16px'], square: ['1', '90.6%', '12px'], round: ['1', '88%', '50%'], landscape: ['8 / 5', '100%', '10px'] };
+  const cell = (b) => { const [ar, w, r] = SHAPE[cardOf(b)] || SHAPE.classic; return `<span class="wf-cell">${IM(w, 'auto', `aspect-ratio:${ar};border-radius:${r};margin:0 auto`)}${LN('60%', 12, 'margin-top:10px;margin-left:auto;margin-right:auto')}</span>`; };
   function zoneBody(b) {
     const p = b.p;
     switch (b.o) {
-      case 'C1a': case 'C1b': return `<div class="wf-grid" style="grid-template-columns:repeat(${p.cols},1fr);gap:var(--g)">${rep(p.cols * p.rows, cell)}</div>`;
-      case 'C2': return `<div class="wf-hs" style="gap:var(--g)">${rep(p.cols + 1, () => `<span class="wf-cell" style="flex:0 0 calc((100% - ${p.cols} * var(--g)) / ${p.cols + 0.3})">${IM('100%', 'auto', 'aspect-ratio:1')}${LN('60%', 12, 'margin-top:10px')}</span>`)}</div>`;
+      case 'C1a': case 'C1b': return `<div class="wf-grid" style="grid-template-columns:repeat(${p.cols},1fr);gap:var(--g);align-items:start">${rep(p.cols * p.rows, () => cell(b))}</div>`;
+      case 'C2': return `<div class="wf-hs" style="gap:var(--g)">${rep(p.cols + 1, () => cell(b).replace('class="wf-cell"', `class="wf-cell" style="flex:0 0 calc((100% - ${p.cols} * var(--g)) / ${p.cols + 0.3})"`))}</div>`;
       case 'C3': return `<div class="wf-grid" style="grid-template-columns:2fr 1fr;gap:var(--g)">${IM('100%', 'calc(280px + var(--g))', 'grid-row:span 2')}${IM('100%', 140)}${IM('100%', 140)}</div>`;
       case 'C4': return `${IM('100%', 200)}<div class="wf-grid" style="grid-template-columns:2fr 1fr;gap:var(--g);margin-top:var(--g)">${IM('100%', 'calc(240px + var(--g))', 'grid-row:span 2')}${IM('100%', 120)}${IM('100%', 120)}</div>`;
-      case 'C5': return `<div class="wf-grid" style="grid-template-columns:1fr 1fr;gap:var(--g)">${rep(2 * p.rows, () => `<span class="wf-card wf-row" style="padding:16px;gap:14px">${IM(104, 104, 'border-radius:8px')}<span class="wf-col" style="flex:1;gap:12px">${LN('85%', 16)}${LN('55%', 10)}${LN(84, 28, 'background:var(--wf-block-strong)')}</span></span>`)}</div>`;
+      case 'C5': return `<div class="wf-grid" style="grid-template-columns:1fr 1fr;gap:var(--g)">${rep(2 * p.rows, () => `<span class="wf-card wf-row" style="padding:16px;gap:14px">${cardOf(b) === 'landscape' ? IM(160, 100, 'border-radius:10px') : IM(104, 104, 'border-radius:8px')}<span class="wf-col" style="flex:1;gap:12px">${LN('85%', 16)}${LN('55%', 10)}${LN(84, 28, 'background:var(--wf-block-strong)')}</span></span>`)}</div>`;
       case 'C6': return `<div class="wf-col" style="gap:var(--g)">${rep(p.rows, () => `<div class="rel">${IM('100%', 220)}<div class="wf-ov">${LN(210, 26, 'background:var(--wf-block-strong)')}${LN(140, 12)}<span class="grow"></span>${LN(116, 40, 'background:var(--wf-block-strong)')}</div></div>`)}</div>`;
       default: return '';
     }
