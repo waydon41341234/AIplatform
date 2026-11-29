@@ -31,6 +31,8 @@
 
   // ---------- 风格定义（规格 §1）----------
   // pal 顺序 = 11 个基础色：primary, lead, neutral_1, neutral_2, neutral_3, border, bg_1, bg_2, accent_1, accent_2, accent_3
+  // 风格色卡三色 [主色, 底板, 点缀]（Figma 变量 style/AI-<风格>/primary·surface·accent）
+  const TILE_SW = { platinum: ['#c8a96a', '#f7f6f3', '#9aa3ad'], blackgold: ['#d4af37', '#111111', '#e6c675'], techblue: ['#1678ff', '#0a1430', '#00a8ff'], fresh: ['#14b87a', '#f2faf6', '#0aa5b5'], festive: ['#d9302c', '#fff6ec', '#e9b23c'], neon: ['#b14dff', '#0e0a1a', '#22e6c6'], minimal: ['#222222', '#f5f5f5', '#bbbbbb'] };
   const ST = {
     platinum: { pal: ['#c8a96a', '#2a2620', '#5f584e', '#8f877b', '#c5beb2', '#e8e3d9', '#f7f6f3', '#ffffff', '#3f9b6b', '#c8553d', '#b98a45'], prim: ['#c8a96a', '#b38d4c', '#9aa3ad'], ics: 'metal', tone: 'gold', preset: 'gold', tpl: 'classic-blue', corners: [1, 0, 2], bf: 'grayscale(1) sepia(.45) brightness(1.55) contrast(.82)', thumb: ['#f7f6f3', '#c8a96a', '#9aa3ad'] },
     blackgold: { pal: ['#d4af37', '#f3e7c9', '#cbb98c', '#8f8268', '#5a5244', '#3a332a', '#111111', '#1a1712', '#4caf6e', '#e0533d', '#e8a33a'], prim: ['#d4af37', '#e6c675', '#b8862b'], ics: 'metal', tone: 'gold', preset: 'gold', tpl: 'midnight-gold', corners: [1, 2, 0], bf: 'grayscale(1) sepia(1) saturate(2.4) brightness(.78) contrast(1.15)', thumb: ['#111111', '#d4af37', '#1a1712'] },
@@ -965,7 +967,8 @@
     const sec = (lab, body, v) => `<div class="p-sec"><div class="lab">${lab}${v ? `<span class="v">${v}</span>` : ''}</div>${body}</div>`;
     const refSec = sec(t('ad/p-ref'), `<div class="ad-eref">${ref}<div class="ad-eref-tx">${q.ref.length ? `${t('ad/picked')}<span class="ad-dots">${q.ref.map((c) => `<i style="background:${c}"></i>`).join('')}</span>` : esc(t('ad/p-ref-hint'))}</div></div>`);
     // 风格卡（Figma StyleCard 150×60）：左 36×48 缩略，右 名称（白金 / 黑金带高级皇冠）+ 一句短描述；卡片矮了，下面的「3 套模版」一打开就看得到
-    const styles = sec(t('ad/opt-style'), `<div class="ad-st-grid is-row">${STYLES.map((k) => `<button class="ad-scard is-row ${q.style === k ? 'is-on' : ''}" data-act="adEStyle" data-arg="${k}" title="${esc(stName(k) + ' · ' + t('ad/st-' + k + '-s'))}">${styleThumb(k)}<span class="tx"><span class="nm"><b class="ellipsis">${esc(stName(k))}</b>${PREMIUM.includes(k) ? `<span class="ad-prem" title="${esc(t('ad/st-premium'))}">${ic('crown-fill')}</span>` : ''}</span><small class="ellipsis">${esc(t('ad/st-' + k + '-s'))}</small></span></button>`).join('')}</div>`);
+    // 风格卡 = 自定义模版同款色卡（11-30 Waydon「改成和自定义模版一样的色卡」，Figma AIF/StyleTile 套进 AD/AiDesignPanel）：主色 / 底板 / 点缀 三块色条 + 名称 + 说明
+    const styles = sec(t('ad/opt-style'), `<div class="ct-stiles ad-stiles" role="radiogroup">${STYLES.map((k) => { const on = q.style === k, c = TILE_SW[k]; return `<button class="ct-stile ${on ? 'is-on' : ''}" data-act="adEStyle" data-arg="${k}" role="radio" aria-checked="${on}" title="${esc(stName(k) + ' · ' + t('ad/st-' + k + '-s'))}"><span class="ct-stile-pv" aria-hidden="true"><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><b class="ellipsis">${esc(stName(k))}</b><small class="ellipsis">${esc(t('ad/st-' + k + '-s'))}</small></button>`; }).join('')}</div>`);
     const c0 = curPrimary(q);
     const icsSec = sec(t('ad/opt-ics'), `<div class="ad-chips"><button class="chip ${q.follow ? 'is-on' : ''}" data-act="adEIcs" data-arg="follow">${esc(t('ad/ics-follow-s', { name: icsName(ST[q.style].ics) }))}</button>${ICS.map((k) => `<button class="chip ad-chip ${!q.follow && q.ics === k ? 'is-on' : ''}" data-act="adEIcs" data-arg="${k}">${icsDemo(k, c0)}${esc(icsName(k))}</button>`).join('')}</div>`);
     const sug = x.SUGGEST, cur = (q.colorMode === 'hex' || q.colorMode === 'custom') ? (q.hex || '').toLowerCase() : '';
