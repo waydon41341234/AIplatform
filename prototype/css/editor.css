@@ -319,6 +319,9 @@ html[lang="vi"] .bc-row .k { width: 88px; }
 @keyframes jp-roll { 0%, 100% { opacity: 1; } 50% { opacity: .75; transform: translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) { .h5-jack b.roll { animation: none; } }
 .h5-jack b { display: block; font-size: 20px; line-height: 28px; letter-spacing: .5px; color: var(--e-jackpot-amount); }
+/* 彩金池 AI 底图（11-30）：702×160 → 351×80 显示，cover 居中；紧凑款标题 + 金额并排居中（同 Figma JP/彩金池 · AI 底图） */
+.h5-jack.has-img { background-size: cover; background-position: center; min-height: 75px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
+.h5-jack.has-img.compact { flex-direction: row; min-height: 44px; gap: 10px; }
 .h5-mid-wrap { margin: 8px 12px; border-radius: 8px; background: var(--e-midnav-bg); overflow: hidden; }
 .h5-mid-wrap .acct { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--o-border); font-size: 12px; font-weight: 600; color: var(--e-midnav-text); }
 .h5-mid-wrap .acct .sp { flex: 1; }

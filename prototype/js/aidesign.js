@@ -200,7 +200,7 @@
   const MID_A = { mid0: 'acct-dep', mid1: 'acct-vip', mid2: 'acct-share', mid3: 'acct-more' };
   const BN_A = { bi0: 'home', bi1: 'promo', bi2: 'share', bi3: 'dep', bi4: 'mine' };
   const GM_K = [1, 2, 3, 6, 4, 7, 9, 8, 10];
-  const TPL_N = 3 + Object.keys(MID_A).length + 6 + GM_K.length; // 会替换的图：Banner 3 + 帐户栏 4 + 底部导航 6（含未登录「注册」）+ 游戏分类 9 = 22
+  const TPL_N = 3 + Object.keys(MID_A).length + 6 + GM_K.length + 1; // 会替换的图：Banner 3 + 帐户栏 4 + 底部导航 6（含未登录「注册」）+ 游戏分类 9 + 彩金池底图 1 = 23
   const bse = (v) => (v ? String(v).split('/').pop().replace(/\.\w+$/, '') : '');
   // 兜底（现在 21 套都走不到）：manifest 没有 assets 的模版（T.a 为空 = 素材还没出）才用 11-26 黑金风格图标代替，Banner 用风格滤镜模拟。
   // 11-27 白金 / 黑金 6 套原来走这里；14:34 Waydon 选「現在補生成」后 6 套都有了真 AI 素材，同其余 15 套。留着给以后新加、素材还没出的模版
@@ -236,6 +236,25 @@
       ['img', 'imgOn'].forEach((f) => { if (f === 'imgOn' && it.k !== 'mp/nt-i-mail') return; if (src) it[f] = src; else if (cx(it[f])) delete it[f]; });
     });
   }
+  // 彩金池 AI 底图（Waydon 11-30，Figma 组件 JP/彩金池 · AI 底图 66233:131034 / 切图 slice/jackpot/<风格>）：7 风格各一张 702×160，同风格 3 套共用；
+  // 标题 / 金额字色 = Figma 变量 sp/jackpot-ink-ai（按底图明暗定）。业主自己上传的彩金池底图不动，只换默认 / 上次 AI 套的
+  const JP_INK = { platinum: '#5C4520', blackgold: '#F3D57A', techblue: '#FFFFFF', fresh: '#FFE08A', festive: '#FFE3A1', neon: '#FFFFFF', minimal: '#1A1A1A' };
+  const jpAi = (v) => !v || (typeof v === 'string' && v.indexOf('assets/ai-jackpot/') >= 0);
+  function putJackpot(D, style, force) {
+    const m = D.m.jackpot; if (!m || !JP_INK[style]) return;
+    if (!force && !jpAi(m.bg)) return;
+    m.bg = 'img:assets/ai-jackpot/' + style + '.webp'; m.bgOn = true;
+    D.ec['jackpot.title'] = JP_INK[style]; D.ec['jackpot.amount'] = JP_INK[style];
+  }
+  // 套用 / 预览模版时当前页没有彩金池（或被隐藏）→ 补到中部导航（帐户栏）后面，同 Figma JP-D1 / JP-M1；没有中部导航就放公告栏 / Banner 后面
+  function ensureJackpot(D) {
+    if (D.order.some((x) => x.split('~')[0] === 'jackpot' && !D.hidden[x])) return false;
+    const hid = D.order.find((x) => x.split('~')[0] === 'jackpot');
+    if (hid) { delete D.hidden[hid]; return true; }
+    const after = ['midnav', 'notice', 'banner'].map((b) => D.order.map((x) => x.split('~')[0]).lastIndexOf(b)).find((i) => i >= 0);
+    D.order.splice(after == null ? 0 : after + 1, 0, 'jackpot');
+    return true;
+  }
   // Banner 3 张 = 模版的 AI 图；没有素材的模版（兜底）才用风格滤镜
   const tplSlides = (T, sz) => [1, 2, 3].map((j) => ({ f: T.a ? 'img:' + T.a['banner-' + j] : `${ST[T.style].bf} hue-rotate(${(j - 2) * 9}deg)`, w: sz.w, h: sz.h }));
   // 一套模版 → 完整设计数据（结构同 E.D）；pri = 自定义主色（只换主题色，素材不变）；ics = 自己选的图标风格（空 = 跟模版）
@@ -261,7 +280,7 @@
     // 游戏菜单按钮跟模版配色（默认按钮位图是经典蓝白的）；深色模版底部导航底色跟 bg_2（设计 Key 默认白底）——同 Figma 模版画面
     ec['gamemenu.bg'] = 'key:bg_2'; ec['gamemenu.active'] = 'key:primary';
     if (T.dark) ec['key:web_btmnav_db'] = 'key:bg_2';
-    D.ec = Object.assign(ec, T.ec); regInk(D); D.baseEc = Object.assign({}, D.ec);
+    D.ec = Object.assign(ec, T.ec); putJackpot(D, T.style, true); regInk(D); D.baseEc = Object.assign({}, D.ec);
     return D;
   }
   // ---------- Codex 21 套（Waydon 11-28 00:40：「生成 3 套 · ✦50」的 3 套结果 = 所选风格的 Codex 3 套）----------
@@ -296,7 +315,7 @@
     delete ec['bottomnav.active']; // 底部导航选中跟 Key btmnav_active（Codex ec 给了 key:primary），不写死成色值
     ec['gamemenu.bg'] = 'key:bg_2'; ec['gamemenu.active'] = 'key:primary';
     if (C.dark) ec['key:web_btmnav_db'] = 'key:bg_2';
-    D.ec = Object.assign(ec, C.ec); regInk(D); D.baseEc = Object.assign({}, D.ec);
+    D.ec = Object.assign(ec, C.ec); putJackpot(D, C.style, true); regInk(D); D.baseEc = Object.assign({}, D.ec);
     if (window.MP && window.MP.gcNorm) window.MP.gcNorm(D); // 游戏卡片 6 样式（11-28）：Codex 套的分类样式 / 圆角 / 间距换成 菜单位置 + 每行张数（结果预览也一样）
     return D;
   }
@@ -310,6 +329,7 @@
     D.banner.size = C.banner.size;
     D.banner.slides = (D0.banner.slides.length ? D0.banner.slides : C.banner.slides).map((s, j) => ({ f: C.banner.slides[j % C.banner.slides.length].f, w: sz.w, h: sz.h, hid: s.hid }));
     if (CX) putTplAssets(D, cxAssets(CX)); else if (T) putTplAssets(D, tplAssets(T));
+    ensureJackpot(D); putJackpot(D, C.style); // 当前页没有彩金池也补上，底图跟模版风格（11-30）
     const lf = D0.tb.logoF || 'none';
     const dropFit = () => { if (D.tb.fit) { delete D.tb.fit.logo; if (!Object.keys(D.tb.fit).length) delete D.tb.fit; } };
     const auto = lf === 'none' || /ai-logo\//.test(lf) || lf === CX_LOGO; // 默认 / 上次 AI 套的 Logo（业主上传的不算）
