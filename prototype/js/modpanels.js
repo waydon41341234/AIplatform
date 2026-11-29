@@ -285,7 +285,7 @@
     jackpot: {
       content: () => sec(t('mp/jp-title'), `<input class="input" data-input="mpJpTitle" value="${esc(M('jackpot').title)}" maxlength="12">`)
         + sec(t('mp/jp-amount'), seg([{ v: 'roll', label: t('mp/jp-roll') }, { v: 'static', label: t('mp/jp-static') }], M('jackpot').anim, 'mpSet_jackpot_anim'))
-        + sec(t('mp/jp-bg'), asset('jackpot', 'bg', t('mp/jp-bg'), t('mp/jp-bg-spec'), `<span class="thumb" style="background:${M('jackpot').bg ? 'linear-gradient(135deg,#f6c445,#c9963b)' : 'var(--e-jackpot-bg, #1678ff)'};filter:${M('jackpot').bg || 'none'}"></span>`)),
+        + sec(t('mp/jp-bg'), asset('jackpot', 'bg', t('mp/jp-bg'), t('mp/jp-bg-spec'), (M('jackpot').bg && M('jackpot').bg.startsWith('img:') ? `<span class="thumb" style="background:url('${esc(M('jackpot').bg.slice(4))}') center / cover"></span>` : `<span class="thumb" style="background:${M('jackpot').bg ? 'linear-gradient(135deg,#f6c445,#c9963b)' : 'var(--e-jackpot-bg, #1678ff)'};filter:${M('jackpot').bg || 'none'}"></span>`))),
       layout: () => sec(t('mp/style-jackpot'), seg([{ v: 'flow', label: t('mp/lay-flow') }, { v: 'compact', label: t('mp/lay-compact') }], M('jackpot').layout, 'mpSet_jackpot_layout'))
         + px('jackpot', 'margin', [8, 16, 24], { title: t('ed/margin') }) + px('jackpot', 'corner', [0, 16, 32], { title: t('ed/corner') }),
     },
@@ -796,8 +796,10 @@
     const m = M(b);
     if (b === 'jackpot') {
       const amt = `<b class="${m.anim === 'roll' ? 'roll' : ''}">¥ 88,888,888.88</b>`;
-      const bg = m.bg && m.bgOn ? `background-image:linear-gradient(135deg,#f6c445,#c9963b);filter:${m.bg}` : '';
-      return `<div class="h5-jack ${m.layout}" style="margin:${m.margin / 2}px 12px;border-radius:${m.corner / 2}px;${bg}"><span class="tt">${esc(m.title)}</span>${amt}</div>`;
+      // 底图：AI / 上传的图（'img:'，11-30 彩金池 AI 底图）按 cover 铺满、文字居中叠在上面；素材库模拟值 = 滤镜
+      const img = m.bg && m.bgOn && m.bg.startsWith('img:');
+      const bg = !(m.bg && m.bgOn) ? '' : img ? `background-image:url('${esc(m.bg.slice(4))}')` : `background-image:linear-gradient(135deg,#f6c445,#c9963b);filter:${m.bg}`;
+      return `<div class="h5-jack ${m.layout}${img ? ' has-img' : ''}" style="margin:${m.margin / 2}px 12px;border-radius:${m.corner / 2}px;${bg}"><span class="tt">${esc(m.title)}</span>${amt}</div>`;
     }
     if (b === 'notice') {
       // 消息（Waydon 11-27，Figma 442:37665 ④）：未登录预览 = 已读图标（img）、无气泡；已登录预览 = 未读图标（imgOn）+ 未读数气泡

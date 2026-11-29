@@ -1721,3 +1721,23 @@ Banner 下方一条白色公告行，左侧灰色喇叭图标，文字深灰，�
 请分析这张游戏应用首页参考图，输出一份可执行的生图设计说明。
 请按以下顺序回答：一、画布；二、页面骨架；三、组件清单；四、视觉系统；五、三维素材；六、可见文案（只记录图片中真实出现的中文）；七、禁止项；八、去重后的中文关键词清单。
 只描述看得见的事实，不复制任何品牌标识、版权角色或竞品专属图形。
+
+---
+
+## 11-30 彩金池 AI 底图 · 7 风格（Figma generate_image，gpt-image-2.5-flare，请求 2048×640，实出 1920×640）
+
+用途：彩金池模块底图（750 稿 702×160，同风格 3 套模版共用）；图里不放字，「彩金池」与金额在代码里叠真文字。原图在 Figma 页「04-11-30 彩金池 · 7 风格 AI 素材」，切图 slice/jackpot/<风格>，原型 prototype/assets/ai-jackpot/<风格>.webp。
+
+公共后缀（7 条都带）：No border or frame. Keep all objects inside the middle horizontal band (top 15% and bottom 15% plain background so it can be cropped). The CENTER 60% must be a calm empty area for overlaid text added later. Crisp 3D render. Absolutely no text, no letters, no numbers, no logos, no watermark.
+
+| 风格 | 英文提示词（主体部分） | 中文说明 |
+|---|---|---|
+| 白金 platinum | Wide horizontal jackpot prize-pool banner background for a mobile casino lobby. Platinum style: light ivory and warm white background with champagne gold and brushed silver, airy and elegant. Left side: a neat stack of champagne-gold coins with a pearl-white gift box; right side: silver and gold coins with soft light sparkles. Soft satin gradient, subtle light rays. Center light and clean for dark text. | 象牙白底 + 香槟金银币 + 珍珠白礼盒，中间浅色留白放深色字 |
+| 黑金 blackgold | … Black-gold luxury style: deep black background with polished 24k gold. Left side: a small overflowing treasure chest of gold coins with warm glow; right side: stacked gold coins, scattered sparkles and a few flying coins. Center dark, softly vignetted. Premium, high contrast, cinematic lighting. | 黑底 + 24K 金宝箱与金币堆 |
+| 科技蓝 techblue | … Tech-blue style: deep navy to midnight-blue gradient with bright electric-blue glow, futuristic. Left side: a glowing holographic vault / treasure chest emitting blue light with translucent coins; right side: floating translucent blue crystal coins and digital light particles, subtle circuit lines. Center dark-navy for white text. | 深海蓝 + 全息宝箱 + 水晶币 |
+| 巴西绿 fresh | … Brazil-green style: rich lotus-leaf green and deep Rolex green with black-gold accents, fresh but premium. Left side: an emerald-green treasure chest trimmed with gold overflowing with gold coins and a few green leaves; right side: stacked gold coins with green gem chips and soft sparkles. Gentle green gradient with light bokeh. Center deep-green for light text. | 荷叶绿 / Rolex 绿 + 金边绿宝箱 |
+| 节日红金 festive | … Festive red-gold Chinese New Year style: lucky crimson red background with shining gold. Left side: a golden treasure bowl (ju bao pen) overflowing with gold coins and gold ingots, a small red lantern; right side: red envelopes, gold coins and gold ingots with fireworks sparkles. Subtle auspicious cloud pattern. Center deep-red for gold or white text. No Chinese characters. | 红底 + 聚宝盆、元宝、红包、烟花 |
+| 霓虹电竞 neon | … for a mobile esports gaming lobby. Neon esports style: dark purple-black background with glowing neon magenta-purple and cyan light. Left side: a futuristic neon treasure chest with glowing edges spilling holographic coins; right side: floating neon coins, light streaks and glowing particles. Faint synthwave grid on the floor. Center dark for white text. | 紫黑底 + 霓虹宝箱 + 发光币 |
+| 极简灰 minimal | … Minimal gray style: soft light-gray to off-white gradient, monochrome with black and graphite accents, clean Scandinavian minimalism. Left side: a simple matte graphite treasure box with a few matte silver coins; right side: a short stack of matte silver and graphite coins with soft shadow. Very restrained, lots of negative space, soft studio lighting. Center plain light-gray for dark text. | 浅灰底 + 石墨宝箱 + 哑光银币，大量留白 |
+
+字色（Figma 变量 sp/jackpot-ink-ai，代码 aidesign.js JP_INK）：白金 #5C4520 / 黑金 #F3D57A / 科技蓝 #FFFFFF / 巴西绿 #FFE08A / 节日红金 #FFE3A1 / 霓虹电竞 #FFFFFF / 极简灰 #1A1A1A。

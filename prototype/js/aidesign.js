@@ -31,6 +31,8 @@
 
   // ---------- 风格定义（规格 §1）----------
   // pal 顺序 = 11 个基础色：primary, lead, neutral_1, neutral_2, neutral_3, border, bg_1, bg_2, accent_1, accent_2, accent_3
+  // 风格色卡三色 [主色, 底板, 点缀]（Figma 变量 style/AI-<风格>/primary·surface·accent）
+  const TILE_SW = { platinum: ['#c8a96a', '#f7f6f3', '#9aa3ad'], blackgold: ['#d4af37', '#111111', '#e6c675'], techblue: ['#1678ff', '#0a1430', '#00a8ff'], fresh: ['#14b87a', '#f2faf6', '#0aa5b5'], festive: ['#d9302c', '#fff6ec', '#e9b23c'], neon: ['#b14dff', '#0e0a1a', '#22e6c6'], minimal: ['#222222', '#f5f5f5', '#bbbbbb'] };
   const ST = {
     platinum: { pal: ['#c8a96a', '#2a2620', '#5f584e', '#8f877b', '#c5beb2', '#e8e3d9', '#f7f6f3', '#ffffff', '#3f9b6b', '#c8553d', '#b98a45'], prim: ['#c8a96a', '#b38d4c', '#9aa3ad'], ics: 'metal', tone: 'gold', preset: 'gold', tpl: 'classic-blue', corners: [1, 0, 2], bf: 'grayscale(1) sepia(.45) brightness(1.55) contrast(.82)', thumb: ['#f7f6f3', '#c8a96a', '#9aa3ad'] },
     blackgold: { pal: ['#d4af37', '#f3e7c9', '#cbb98c', '#8f8268', '#5a5244', '#3a332a', '#111111', '#1a1712', '#4caf6e', '#e0533d', '#e8a33a'], prim: ['#d4af37', '#e6c675', '#b8862b'], ics: 'metal', tone: 'gold', preset: 'gold', tpl: 'midnight-gold', corners: [1, 2, 0], bf: 'grayscale(1) sepia(1) saturate(2.4) brightness(.78) contrast(1.15)', thumb: ['#111111', '#d4af37', '#1a1712'] },
@@ -200,7 +202,7 @@
   const MID_A = { mid0: 'acct-dep', mid1: 'acct-vip', mid2: 'acct-share', mid3: 'acct-more' };
   const BN_A = { bi0: 'home', bi1: 'promo', bi2: 'share', bi3: 'dep', bi4: 'mine' };
   const GM_K = [1, 2, 3, 6, 4, 7, 9, 8, 10];
-  const TPL_N = 3 + Object.keys(MID_A).length + 6 + GM_K.length; // 会替换的图：Banner 3 + 帐户栏 4 + 底部导航 6（含未登录「注册」）+ 游戏分类 9 = 22
+  const TPL_N = 3 + Object.keys(MID_A).length + 6 + GM_K.length + 1; // 会替换的图：Banner 3 + 帐户栏 4 + 底部导航 6（含未登录「注册」）+ 游戏分类 9 + 彩金池底图 1 = 23
   const bse = (v) => (v ? String(v).split('/').pop().replace(/\.\w+$/, '') : '');
   // 兜底（现在 21 套都走不到）：manifest 没有 assets 的模版（T.a 为空 = 素材还没出）才用 11-26 黑金风格图标代替，Banner 用风格滤镜模拟。
   // 11-27 白金 / 黑金 6 套原来走这里；14:34 Waydon 选「現在補生成」后 6 套都有了真 AI 素材，同其余 15 套。留着给以后新加、素材还没出的模版
@@ -236,6 +238,25 @@
       ['img', 'imgOn'].forEach((f) => { if (f === 'imgOn' && it.k !== 'mp/nt-i-mail') return; if (src) it[f] = src; else if (cx(it[f])) delete it[f]; });
     });
   }
+  // 彩金池 AI 底图（Waydon 11-30，Figma 组件 JP/彩金池 · AI 底图 66233:131034 / 切图 slice/jackpot/<风格>）：7 风格各一张 702×160，同风格 3 套共用；
+  // 标题 / 金额字色 = Figma 变量 sp/jackpot-ink-ai（按底图明暗定）。业主自己上传的彩金池底图不动，只换默认 / 上次 AI 套的
+  const JP_INK = { platinum: '#5C4520', blackgold: '#F3D57A', techblue: '#FFFFFF', fresh: '#FFE08A', festive: '#FFE3A1', neon: '#FFFFFF', minimal: '#1A1A1A' };
+  const jpAi = (v) => !v || (typeof v === 'string' && v.indexOf('assets/ai-jackpot/') >= 0);
+  function putJackpot(D, style, force) {
+    const m = D.m.jackpot; if (!m || !JP_INK[style]) return;
+    if (!force && !jpAi(m.bg)) return;
+    m.bg = 'img:assets/ai-jackpot/' + style + '.webp'; m.bgOn = true;
+    D.ec['jackpot.title'] = JP_INK[style]; D.ec['jackpot.amount'] = JP_INK[style];
+  }
+  // 套用 / 预览模版时当前页没有彩金池（或被隐藏）→ 补到中部导航（帐户栏）后面，同 Figma JP-D1 / JP-M1；没有中部导航就放公告栏 / Banner 后面
+  function ensureJackpot(D) {
+    if (D.order.some((x) => x.split('~')[0] === 'jackpot' && !D.hidden[x])) return false;
+    const hid = D.order.find((x) => x.split('~')[0] === 'jackpot');
+    if (hid) { delete D.hidden[hid]; return true; }
+    const after = ['midnav', 'notice', 'banner'].map((b) => D.order.map((x) => x.split('~')[0]).lastIndexOf(b)).find((i) => i >= 0);
+    D.order.splice(after == null ? 0 : after + 1, 0, 'jackpot');
+    return true;
+  }
   // Banner 3 张 = 模版的 AI 图；没有素材的模版（兜底）才用风格滤镜
   const tplSlides = (T, sz) => [1, 2, 3].map((j) => ({ f: T.a ? 'img:' + T.a['banner-' + j] : `${ST[T.style].bf} hue-rotate(${(j - 2) * 9}deg)`, w: sz.w, h: sz.h }));
   // 一套模版 → 完整设计数据（结构同 E.D）；pri = 自定义主色（只换主题色，素材不变）；ics = 自己选的图标风格（空 = 跟模版）
@@ -261,7 +282,7 @@
     // 游戏菜单按钮跟模版配色（默认按钮位图是经典蓝白的）；深色模版底部导航底色跟 bg_2（设计 Key 默认白底）——同 Figma 模版画面
     ec['gamemenu.bg'] = 'key:bg_2'; ec['gamemenu.active'] = 'key:primary';
     if (T.dark) ec['key:web_btmnav_db'] = 'key:bg_2';
-    D.ec = Object.assign(ec, T.ec); regInk(D); D.baseEc = Object.assign({}, D.ec);
+    D.ec = Object.assign(ec, T.ec); putJackpot(D, T.style, true); regInk(D); D.baseEc = Object.assign({}, D.ec);
     return D;
   }
   // ---------- Codex 21 套（Waydon 11-28 00:40：「生成 3 套 · ✦50」的 3 套结果 = 所选风格的 Codex 3 套）----------
@@ -296,7 +317,7 @@
     delete ec['bottomnav.active']; // 底部导航选中跟 Key btmnav_active（Codex ec 给了 key:primary），不写死成色值
     ec['gamemenu.bg'] = 'key:bg_2'; ec['gamemenu.active'] = 'key:primary';
     if (C.dark) ec['key:web_btmnav_db'] = 'key:bg_2';
-    D.ec = Object.assign(ec, C.ec); regInk(D); D.baseEc = Object.assign({}, D.ec);
+    D.ec = Object.assign(ec, C.ec); putJackpot(D, C.style, true); regInk(D); D.baseEc = Object.assign({}, D.ec);
     if (window.MP && window.MP.gcNorm) window.MP.gcNorm(D); // 游戏卡片 6 样式（11-28）：Codex 套的分类样式 / 圆角 / 间距换成 菜单位置 + 每行张数（结果预览也一样）
     return D;
   }
@@ -310,6 +331,7 @@
     D.banner.size = C.banner.size;
     D.banner.slides = (D0.banner.slides.length ? D0.banner.slides : C.banner.slides).map((s, j) => ({ f: C.banner.slides[j % C.banner.slides.length].f, w: sz.w, h: sz.h, hid: s.hid }));
     if (CX) putTplAssets(D, cxAssets(CX)); else if (T) putTplAssets(D, tplAssets(T));
+    ensureJackpot(D); putJackpot(D, C.style); // 当前页没有彩金池也补上，底图跟模版风格（11-30）
     const lf = D0.tb.logoF || 'none';
     const dropFit = () => { if (D.tb.fit) { delete D.tb.fit.logo; if (!Object.keys(D.tb.fit).length) delete D.tb.fit; } };
     const auto = lf === 'none' || /ai-logo\//.test(lf) || lf === CX_LOGO; // 默认 / 上次 AI 套的 Logo（业主上传的不算）
@@ -965,7 +987,8 @@
     const sec = (lab, body, v) => `<div class="p-sec"><div class="lab">${lab}${v ? `<span class="v">${v}</span>` : ''}</div>${body}</div>`;
     const refSec = sec(t('ad/p-ref'), `<div class="ad-eref">${ref}<div class="ad-eref-tx">${q.ref.length ? `${t('ad/picked')}<span class="ad-dots">${q.ref.map((c) => `<i style="background:${c}"></i>`).join('')}</span>` : esc(t('ad/p-ref-hint'))}</div></div>`);
     // 风格卡（Figma StyleCard 150×60）：左 36×48 缩略，右 名称（白金 / 黑金带高级皇冠）+ 一句短描述；卡片矮了，下面的「3 套模版」一打开就看得到
-    const styles = sec(t('ad/opt-style'), `<div class="ad-st-grid is-row">${STYLES.map((k) => `<button class="ad-scard is-row ${q.style === k ? 'is-on' : ''}" data-act="adEStyle" data-arg="${k}" title="${esc(stName(k) + ' · ' + t('ad/st-' + k + '-s'))}">${styleThumb(k)}<span class="tx"><span class="nm"><b class="ellipsis">${esc(stName(k))}</b>${PREMIUM.includes(k) ? `<span class="ad-prem" title="${esc(t('ad/st-premium'))}">${ic('crown-fill')}</span>` : ''}</span><small class="ellipsis">${esc(t('ad/st-' + k + '-s'))}</small></span></button>`).join('')}</div>`);
+    // 风格卡 = 自定义模版同款色卡（11-30 Waydon「改成和自定义模版一样的色卡」，Figma AIF/StyleTile 套进 AD/AiDesignPanel）：主色 / 底板 / 点缀 三块色条 + 名称 + 说明
+    const styles = sec(t('ad/opt-style'), `<div class="ct-stiles ad-stiles" role="radiogroup">${STYLES.map((k) => { const on = q.style === k, c = TILE_SW[k]; return `<button class="ct-stile ${on ? 'is-on' : ''}" data-act="adEStyle" data-arg="${k}" role="radio" aria-checked="${on}" title="${esc(stName(k) + ' · ' + t('ad/st-' + k + '-s'))}"><span class="ct-stile-pv" aria-hidden="true"><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><b class="ellipsis">${esc(stName(k))}</b><small class="ellipsis">${esc(t('ad/st-' + k + '-s'))}</small></button>`; }).join('')}</div>`);
     const c0 = curPrimary(q);
     const icsSec = sec(t('ad/opt-ics'), `<div class="ad-chips"><button class="chip ${q.follow ? 'is-on' : ''}" data-act="adEIcs" data-arg="follow">${esc(t('ad/ics-follow-s', { name: icsName(ST[q.style].ics) }))}</button>${ICS.map((k) => `<button class="chip ad-chip ${!q.follow && q.ics === k ? 'is-on' : ''}" data-act="adEIcs" data-arg="${k}">${icsDemo(k, c0)}${esc(icsName(k))}</button>`).join('')}</div>`);
     const sug = x.SUGGEST, cur = (q.colorMode === 'hex' || q.colorMode === 'custom') ? (q.hex || '').toLowerCase() : '';
@@ -975,7 +998,7 @@
     const nk = x.customCount(), kept = nk ? `<div class="p-note">${ic('lock-fill', 'ic-16')}${t('ad/kept', { n: nk })}</div>` : ''; // 当前真实设计里改过的颜色（面板渲染时 E.D 就是真实设计，预览只换画布）
     // 余额不够也照样能点：走 costConfirm，主按钮变「去充值」
     const genBtn = `<button class="btn btn-primary btn-block" data-act="adEGen">${ic('sparkle-fill', 'ic-16')}${t('ad/e-gen', { c: AD_COST })}</button>`;
-    return `<div class="ad-epanel">${styles}${tplSec(a, mobile)}${refSec}${icsSec}${colorSec}${promptSec}${kept}<div class="ad-egen">${genBtn}${balLine()}</div></div>`;
+    return `<div class="ad-epanel">${styles}${refSec}${icsSec}${colorSec}${promptSec}${kept}<div class="ad-egen">${genBtn}${balLine()}</div></div>`;
   }
   // 参数小标签（Figma ad/sum-*）：风格 · 图标：金属质感（跟随）· 主色：风格默认
   function sumChips(p) {
@@ -1032,7 +1055,7 @@
     return `<div class="ad-tprompt ${a.more ? 'is-open' : ''}"><div class="ad-tp-hd">${ic('sparkle-fill', 'ic-16')}<b>${t('ad/tpl-prompt')}</b></div><div class="ad-tp-tx" data-tptx>${esc(tx)}</div>
       <div class="ad-tp-ft"><button class="ad-tp-btn" data-act="adECopy">${t('ad/tpl-copy')}</button><button class="ad-tp-btn" data-act="adERewrite">${t('ad/tpl-rewrite')}</button><button class="ad-tp-more" data-act="adEMore">${t(a.more ? 'ad/less' : 'ad/tpl-expand')}</button></div></div>`; // Figma D2：两个 40 高胶囊按钮（无图标）+ 蓝字「展开」
   }
-  // 「{风格} · 3 套模版」（Figma 440:334066 / 手机 440:335401）：点一套 = 画布预览，套用免费；选中后出提示词 + 应用 / 放弃
+  // （11-30 Waydon「删掉免费模版」：面板不再渲染这一区；函数留着，Figma 区块已隐藏）「{风格} · 3 套模版」（Figma 440:334066 / 手机 440:335401）：点一套 = 画布预览，套用免费；选中后出提示词 + 应用 / 放弃
   function tplSec(a, mobile) {
     const q = a.p, list = tplsOf(q.style); if (!list.length) return '';
     const gen = a.stage === 'gen';
