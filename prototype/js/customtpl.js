@@ -337,10 +337,10 @@
   // 游戏分区展开成两个框：上「游戏卡片」（6 样式横滑，滚动条在框里）→ 下「游戏布局」（只列这个卡片样式能用的布局，CARD_OPTS）
   function rowHtml(b, fixed, idx) {
     const name = modName(b.m), on = C.sel === b.id, open = C.open === b.id;
-    const eye = fixed ? (b.m === 'float' ? `<button class="ct-eye" data-act="ctEye" data-arg="${b.id}" data-stop aria-label="${esc(t(b.hid ? 'ct/show' : 'ct/hide'))}">${ic(b.hid ? 'eye-slash-fill' : 'eye-fill', 'ic-16')}</button>` : '<span class="ct-eye is-ph"></span>')
+    const eye = fixed ? (b.m === 'float' ? `<button class="ct-eye" data-act="ctEye" data-arg="${b.id}" data-stop aria-label="${esc(t(b.hid ? 'ct/show' : 'ct/hide'))}">${ic(b.hid ? 'eye-slash-fill' : 'eye-fill', 'ic-16')}</button>` : '')
       : `<button class="ct-eye" data-act="ctEye" data-arg="${b.id}" data-stop aria-label="${esc(t(b.hid ? 'ct/show' : 'ct/hide'))}">${ic(b.hid ? 'eye-slash-fill' : 'eye-fill', 'ic-16')}</button>`;
-    return `<div class="ct-row ${on ? 'is-on' : ''} ${b.hid ? 'is-hid' : ''} ${fixed ? 'is-fixed' : ''}" ${fixed ? '' : `data-ct-row="${idx}"`} data-act="ctSel" data-arg="${b.id}" role="button" tabindex="0" aria-expanded="${open}">
-      ${fixed ? '' : `<span class="ct-hdl" data-ct-h aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>`}<i class="ct-live ${b.hid ? 'is-off' : ''}"></i>${ic(MODS[b.m].ic, 'ic-16 ct-row-ic')}<span class="ct-row-n ellipsis">${esc(name)}</span><span class="ct-row-c">${esc(b.m === 'float' ? optName(b.o) : tag(b))}</span>${eye}</div>${open && !b.hid ? ddHtml(b) : ''}`;
+    return `<div class="ct-row ${on ? 'is-on' : ''} ${b.hid ? 'is-hid' : ''} ${fixed ? 'is-fixed' : ''}" ${fixed ? '' : `data-ct-row="${idx}"`} data-act="ctSel" data-arg="${b.id}" role="button" tabindex="0" aria-expanded="${open && !b.hid}">
+      ${fixed ? '' : `<span class="ct-hdl" data-ct-h aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>`}<i class="ct-live ${b.hid ? 'is-off' : ''}"></i>${ic(MODS[b.m].ic, 'ic-16 ct-row-ic')}<span class="ct-row-n ellipsis">${esc(name)}</span><span class="ct-row-c">${esc(b.m === 'float' ? optName(b.o) : tag(b))}</span>${eye}${ic(open && !b.hid ? 'caret-down' : 'caret-right', 'ic-16 ct-car')}</div>${open && !b.hid ? ddHtml(b) : ''}`;
   }
   function ddHtml(b) {
     const bn = b.m === 'banner'; // Banner 4 种尺寸：显示「B5 · 大尺寸」，规格放悬停提示

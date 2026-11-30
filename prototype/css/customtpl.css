@@ -141,6 +141,10 @@ html[data-theme="light"] {
 .ct-eye { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--icon-2); flex: none; }
 .ct-eye:hover { background: var(--bg-hover); }
 .ct-eye.is-ph { visibility: hidden; }
+/* 11-30 v4 展开 / 收起箭头：收起 caret-right、展开 caret-down（每行都有，固定层也有） */
+.ct-car { flex: none; color: var(--icon-3); margin-left: -2px; }
+.ct-row:hover .ct-car { color: var(--icon-2); }
+.ct-row.is-on .ct-car { color: var(--brand); }
 .ct-lib-empty { margin: 0 var(--space-8); }
 .ct-adds { display: flex; flex-direction: column; gap: 2px; }
 .ct-add { display: flex; align-items: center; gap: var(--space-12); height: 40px; padding: 0 var(--space-12); border-radius: var(--radius-sm); text-align: left; cursor: grab; touch-action: pan-y; }
