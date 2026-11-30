@@ -67,7 +67,26 @@
   const mpBlocks = (d) => [d.fixed.topbar].concat(d.blocks.filter((b) => !b.hid), [d.fixed.bottomnav], d.fixed.float.hid ? [] : [d.fixed.float]);
   // 每段标题 = 左栏模块名（不用 T1 / G4 这类代号）；同一种模块放了两个 → 第二个标「模块名 2」
   function mpTitles(d) { const n = {}; return mpBlocks(d).map((b) => { n[b.m] = (n[b.m] || 0) + 1; return { b, title: brk(modName(b.m) + (n[b.m] > 1 ? ' ' + n[b.m] : '')) }; }); }
-  const mpSection = (d, tag) => mpTitles(d).map(({ b, title }) => title + '\n' + mpBody(b, tag)).join('\n\n');
+  // 11-30 游戏分区段最后自动加一行卡片规格（形状 / 宽高比 / 每张尺寸 / 圆角 / 列行数），按左栏选的卡片样式和张数算（Figma ct/agg-c1）；
+  // 这行不进模块提示词（b.pr），改整段时也会被认出来去掉（ct/card-pre 开头）
+  const CARD_AR = { classic: [1, 1, '1:1', 16], western: [3, 4, '3:4', 28], portrait: [3, 4, '3:4', 16], square: [1, 1, '1:1', 12], round: [1, 1, '1:1', 0], landscape: [8, 5, '8:5', 10] };
+  const CARD_W = { classic: 0.765, western: 1, portrait: 0.88, square: 0.906, round: 0.88, landscape: 1 };
+  function cardSpec(b) {
+    if (!b || b.m !== 'zone' || !/^C(1a|1b|2|5)$/.test(b.o)) return '';
+    const cs = cardOf(b), [aw, ah, ar, r] = CARD_AR[cs], p = Object.assign({}, OPT_P[b.o], b.p), W = 710, G = 20;
+    const o = { pre: t('ct/card-pre'), shape: t('ct/card-shape-' + cs), ar, not: t('ct/card-not-' + cs), rad: r ? t('ct/card-rad', { r }) : '' };
+    if (b.o === 'C5') {
+      const [w, h] = cs === 'landscape' ? [160, 100] : [104, 104];
+      return t('ct/card-spec-c5', Object.assign(o, { ar: cs === 'landscape' ? ar : '1:1', w, h, lay: t('ct/card-lay-c5', { r: p.rows, n: 2 * p.rows }), fill: t('ct/card-fill-c5') }));
+    }
+    const cw = b.o === 'C2' ? (W - p.cols * G) / (p.cols + 0.3) : (W - G * (p.cols - 1)) / p.cols;
+    const w = Math.round(cw * CARD_W[cs]), h = Math.round((w * ah) / aw);
+    const lay = b.o === 'C2' ? t('ct/card-lay-hs', { c: p.cols }) : t('ct/card-lay-grid', { c: p.cols, r: p.rows, n: p.cols * p.rows });
+    return t('ct/card-spec', Object.assign(o, { w, h, lay, fill: t('ct/card-fill') }));
+  }
+  const isCardLn = (ln) => (window.I18N['ct/card-pre'] || []).some((x) => ln.startsWith(x.trim()));
+  const mpBodyFull = (b, tag) => { const c = cardSpec(b); return (c ? c + '\n' : '') + mpBody(b, tag); }; // 卡片规格放在段首：生图模型更看重前面的字
+  const mpSection = (d, tag) => mpTitles(d).map(({ b, title }) => title + '\n' + mpBodyFull(b, tag)).join('\n\n');
 
   // ---------- 配色版本（演示结果用现成整页图：4 版式 × 4 配色，Figma 04 配色版本页；生成中画布按它逐块上色）----------
   const STYLES = {
@@ -211,9 +230,16 @@
   // 整段提示词 = 风格提示词（C.prompt，标签默认 / 业主写的）+ 【模块提示词】（按画布实时汇总，见 mpSection）
   const ctxDoc = () => (C.stage === 'result' && C.res && C.res.doc ? C.res.doc : C.doc);
   // 整段（11-30 上下结构，Figma V4-D1 66251:79404）：【整体风格 · 风格名】+ 风格提示词 → 每个模块一段【模块名】+ 具体结构 → 【全局约束】→ 【色值】，段与段空一行
-  const styleHead = (tag) => (tag ? t('ct/agg-style', { s: tagName(tag) }) : t('ct/agg-style0'));
-  const consPart = (tag) => t('ct/cons-sec') + '\n' + t('ct/cons-' + (tag && window.I18N['ct/cons-' + tag] ? tag : 'custom'));
-  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return [styleHead(tag) + (st ? '\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
+  // 11-30：参考图换过风格（C.ref.st = done）→ 段标题写「来自参考图」（Figma ct/prompt-from-ref）
+  const styleHead = (tag) => (C.ref && C.ref.st === 'done' && C.stage !== 'result' ? t('ct/agg-style-ref') : tag ? t('ct/agg-style', { s: tagName(tag) }) : t('ct/agg-style0'));
+  // 约束里再强调一次卡片形状（画布上用到的卡片样式只有一种 → 写出形状；多种 → 提醒按各分区画）
+  const consCard = (d) => {
+    const cs = [...new Set(mpBlocks(d).filter((b) => cardSpec(b)).map(cardOf))];
+    return !cs.length ? '' : cs.length > 1 ? '\n' + t('ct/cons-card-n') : '\n' + t('ct/cons-card', { shape: t('ct/card-shape-' + cs[0]), not: t('ct/card-not-' + cs[0]) });
+  };
+  const consPart = (tag, d) => t('ct/cons-sec') + '\n' + t('ct/cons-' + (tag && window.I18N['ct/cons-' + tag] ? tag : 'custom')) + '\n' + t('ct/cons-mobile') + consCard(d || ctxDoc());
+  // 11-30 即梦等外部生图偏电脑尺寸 / 出手机框 → 整段最前面加【画布】（手机竖屏 9:21、平面稿、不要手机框，Figma ct/agg-canvas）
+  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return [t('ct/agg-canvas'), styleHead(tag) + (st ? '\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag, d)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
   const fullPrompt = (d) => joinPrompt(C.prompt, d);
   // 从整段里取回风格部分：去掉第一行【整体风格…】，到第一个单独成行的段标题为止（风格提示词自己的【整体视觉】【材质语言】不算；旧结果的【模块提示词】也在这里截掉）
   const STY_SECS = ['整体视觉', '整體視覺', '材质语言', '材質語言'];
@@ -221,6 +247,9 @@
   const isStyleHead = (ln) => (window.I18N['ct/agg-style0'] || []).some((h) => ln.startsWith(h.slice(0, -1)));
   function stylePart(v) {
     const ls = String(v || '').split('\n');
+    const cvh = (window.I18N['ct/agg-canvas'] || []).map((x) => x.split('\n')[0]);
+    if (ls.length && cvh.includes(ls[0].trim())) { ls.shift(); while (ls.length && ls[0].trim() !== '' && !isHead(ls[0]) && !isStyleHead(ls[0])) ls.shift(); }
+    while (ls.length && ls[0].trim() === '') ls.shift();
     if (ls.length && isStyleHead(ls[0])) ls.shift();
     const i = ls.findIndex((ln) => isHead(ln) && !STY_SECS.includes(ln.trim().slice(1, -1)));
     const old = ls.findIndex((ln) => (window.I18N['ct/col-sec'] || []).some((h) => ln.startsWith(h))); // 11-30 前的整段：【色值】和数值同一行
@@ -985,8 +1014,8 @@
   A.ctRefDel = () => { if (!C.ref) return false; clearTimeout(refT); C.ref = null; };
   let refT = 0;
   const refPrompt = () => {
-    const d = C.doc, list = [d.fixed.topbar, ...d.blocks, d.fixed.bottomnav].filter((b) => b && !b.hid).map((b) => `${modName(b.m)} ${tag(b)}`);
-    return [t('ct/ref-p-style'), t('ct/ref-p-layout', { list: list.join(' → '), n: list.length }), t('ct/ref-p-tail')].join('\n').slice(0, PMAX);
+    // 11-30 Waydon：参考图只取整体风格和整体视觉，不动排好的模块 / 画布 / 卡片规格（那些段由 joinPrompt 照旧按左栏生成）
+    return [t('ct/ref-p-style'), t('ct/ref-p-tail')].join('\n\n').slice(0, PMAX);
   };
   A.ctRefGen = () => {
     const r = C.ref; if (!r || r.st === 'read') return false;
@@ -1041,7 +1070,7 @@
       const lines = v.split('\n');
       mpTitles(d).forEach(({ b, title }) => {
         const k = lines.indexOf(title); if (k < 0) return;
-        const seg = []; for (let j = k + 1; j < lines.length && lines[j].trim() !== '' && !isHead(lines[j]); j++) seg.push(lines[j]);
+        const seg = []; for (let j = k + 1; j < lines.length && lines[j].trim() !== '' && !isHead(lines[j]); j++) if (!isCardLn(lines[j])) seg.push(lines[j]);
         const body = seg.join('\n').slice(0, MPMAX); if (body === mpBody(b)) return;
         const full = mpSplit(mpOf(b), b.m)[0] + body;
         if (full === mpDef(b.o)) delete b.pr; else b.pr = full;
@@ -1094,7 +1123,7 @@
     if (!ta || !mr) return;
     // 高亮：刚改的那段（约 2 秒）；平时 = 左栏 / 画布当前选中的模块那段（Figma 选中模块段淡蓝底）
     const d = ctxDoc(), id = hl ? hl.id : C.stage === 'edit' && (C.open || C.sel), e = id && d && mpTitles(d).find((x) => x.b.id === id);
-    const v = ta.value, line = e ? e.title + '\n' + mpBody(e.b) : '', i = line ? v.indexOf(line) : -1;
+    const v = ta.value, line = e ? e.title + '\n' + mpBodyFull(e.b) : '', i = line ? v.indexOf(line) : -1;
     mr.style.width = ta.clientWidth + 'px';
     if (i < 0) { mr.textContent = ''; return; }
     mr.innerHTML = esc(v.slice(0, i)) + '<mark>' + esc(line) + '</mark>' + esc(v.slice(i + line.length)) + '\n';
