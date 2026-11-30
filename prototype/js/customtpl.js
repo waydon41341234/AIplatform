@@ -46,6 +46,19 @@
     return k;
   }
   const pvLabel = (k, v) => (k === 'cols' || k === 'rows' ? String(v) : t('ct/pv-' + k + '-' + v));
+  // ---------- 11-30 v4 模块提示词（Figma 26 提示词独立框）----------
+  // 每个布局一段默认提示词（ct/mp-<布局>，经典蓝白描述）；业主改过才存在区块上（b.pr），没改过跟着布局 / 语言走；
+  // 换布局：没改过 → 换成新布局的默认；改过 → 保留业主写的
+  const mpDef = (o) => t('ct/mp-' + o);
+  const mpOf = (b) => (typeof b.pr === 'string' ? b.pr : mpDef(b.o));
+  const mpHead = (o) => { const m = /^(.*?)(：|: )/.exec(mpDef(o)); return m ? m[0] : ''; }; // 默认提示词「：」前的抬头（汇总时行首已有模块 · 布局名，去掉不重复）
+  const mpBody = (b) => { const s = mpOf(b), h = mpHead(b.o); return h && s.startsWith(h) ? s.slice(h.length) : s; };
+  const colon = () => (/^zh/.test(window.S.lang) ? '：' : ': ');
+  const mpPre = (b) => `${modName(b.m)} · ${b.o} ${optName(b.o)}${colon()}`;
+  // 汇总顺序 = 画布顺序：顶部栏 → 可见内容区块 → 底部导航 → 悬浮层
+  const mpBlocks = (d) => [d.fixed.topbar].concat(d.blocks.filter((b) => !b.hid), [d.fixed.bottomnav], d.fixed.float.hid ? [] : [d.fixed.float]);
+  const mpSecHead = () => t('ct/mp-sec');
+  const mpSection = (d) => [mpSecHead()].concat(mpBlocks(d).map((b) => mpPre(b) + mpBody(b))).join('\n');
 
   // ---------- 配色版本（演示结果用现成整页图：4 版式 × 4 配色，Figma 04 配色版本页；生成中画布按它逐块上色）----------
   const STYLES = {
@@ -67,7 +80,8 @@
   const TAG_SW = { platinum: ['#faf2e8', '#b78458'], 'brazil-green': ['#157754', '#d9b66a'], 'night-green': ['#101010', '#1fcb5c'], 'fresh-blue': ['#ebf2fa', '#007eff'], classic: ['#ffffff', '#1677ff'] }; // 色点：16 圆底 + 8 圆点（Figma style/* 变量）
   // 风格卡预览三色：主色 / 底板 / 点缀（Figma style/<风格>/primary · surface · accent）
   const TILE_SW = { 'brazil-green': ['#1e7a52', '#0f1a14', '#d9b45c'], platinum: ['#b5835a', '#fbf3e8', '#8a4a12'], 'night-green': ['#22c55e', '#111111', '#14b8a6'], 'fresh-blue': ['#0a7cff', '#ffffff', '#bcd8ff'], classic: ['#1677ff', '#eef3fb', '#ff8a00'] };
-  const PMAX = 2000; // 提示词上限（11-29 起默认提示词是整段结构化长文，见 docs/ai-prompts.md「5 套风格提示词」）
+  const PMAX = 6000; // 提示词上限（11-29 起默认提示词是整段结构化长文，见 docs/ai-prompts.md「5 套风格提示词」；11-30 v4 整段 = 风格提示词 + 【模块提示词】汇总，放宽到 6000）
+  const MPMAX = 300; // 单个模块提示词上限
   const PROMPT_VER = 'ct-style-v2';
   const okTag = (k) => (TAGS[k] ? k : null);
   const tagName = (k) => t(k ? 'ct/tag-' + k : 'ct/tag-none');
@@ -169,7 +183,18 @@
   // 没改过的默认提示词跟着当前语言
   const syncAuto = () => { if (C.auto && C.tag) C.prompt = defPrompt(C.tag); };
   const edited = () => C.prompt.trim() !== '' && C.prompt !== defPrompt(C.tag); // 有字且和当前标签默认不同（没标签时有字就算）
-  const canGo = () => !!C.tag || C.prompt.trim() !== '';
+  // 整段提示词 = 风格提示词（C.prompt，标签默认 / 业主写的）+ 【模块提示词】（按画布实时汇总，见 mpSection）
+  const ctxDoc = () => (C.stage === 'result' && C.res && C.res.doc ? C.res.doc : C.doc);
+  const joinPrompt = (sty, d) => { const st = (sty || '').replace(/\s+$/, ''); return (st ? st + '\n' : '') + mpSection(d || ctxDoc()); };
+  const fullPrompt = (d) => joinPrompt(C.prompt, d);
+  // 去掉整段里的【模块提示词】（及之后），只留风格部分（旧结果存的是整段）
+  const SEC_HEADS = () => (window.I18N['ct/mp-sec'] || []).concat(window.I18N['ct/col-sec'] || []);
+  function stylePart(v) {
+    let i = -1;
+    SEC_HEADS().forEach((h) => { const k = v.indexOf(h); if (k >= 0 && (i < 0 || k < i)) i = k; });
+    return (i < 0 ? v : v.slice(0, i)).replace(/\s+$/, '');
+  }
+  const canGo = () => (!!C.tag || C.prompt.trim() !== '') && fullPrompt().length <= PMAX;
   let savedSnap = '';
   window.AFTER_RENDER.push(() => {
     if (!C.doc) return;
@@ -346,10 +371,13 @@
     const bn = b.m === 'banner'; // Banner 4 种尺寸：显示「B5 · 大尺寸」，规格放悬停提示
     const opt = (o) => `<button class="ct-ddopt ${b.o === o ? 'is-on' : ''}" data-act="ctOpt" data-arg="${o}" aria-pressed="${b.o === o}"${bn ? ` title="${esc(t('ct/o-' + o + '-sz'))}"` : ''}><span class="ct-ddth">${optThumb(b, o)}</span><span class="ct-ddn ellipsis">${esc(bn ? o + ' · ' + optName(o) : optName(o))}</span></button>`;
     const box = (h, inner) => `<div class="ct-ddbox"><div class="ct-ddh">${esc(h)}</div>${inner}</div>`;
-    if (b.m !== 'zone') return `<div class="ct-dd">${box(t('ct/dd-layouts', { m: modName(b.m), n: MODS[b.m].opts.length }), `<div class="ct-ddgrid">${MODS[b.m].opts.map(opt).join('')}</div>`)}</div>`;
+    // 11-30 v4：布局框上面单独一个「默认提示词 · 可编辑」框（间距 8）
+    const ed = typeof b.pr === 'string';
+    const mp = `<div class="ct-ddbox ct-mpbox"><div class="ct-ddh ct-mph"><label class="grow" for="ct-mp">${esc(t('ct/mp-label'))}</label><button class="ct-mpreset" data-act="ctModPrReset" data-ct-mpreset ${ed ? '' : 'hidden'}>${ic('arrow-counter-clockwise', 'ic-12')}${esc(t('ct/mp-reset'))}</button></div><textarea id="ct-mp" class="ct-mpta" data-input="ctModPr" data-sk="ct-mp-${b.id}" rows="3" maxlength="${MPMAX}">${esc(mpOf(b))}</textarea></div>`;
+    if (b.m !== 'zone') return `<div class="ct-dd">${mp}${box(t('ct/dd-layouts', { m: modName(b.m), n: MODS[b.m].opts.length }), `<div class="ct-ddgrid">${MODS[b.m].opts.map(opt).join('')}</div>`)}</div>`;
     const cs = cardOf(b), os = CARD_OPTS[cs];
     const cards = CARDS.map((x) => `<button class="ct-ddcard ${cs === x ? 'is-on' : ''}" data-act="ctCard" data-arg="${x}" aria-pressed="${cs === x}"><span class="th">${cardMini(x)}</span><b class="ellipsis">${esc(cardName(x))}</b><small class="ellipsis">${esc(t('game-card/upload-size/' + CARDS.indexOf(x)))}</small></button>`).join('');
-    return `<div class="ct-dd">${box(t('ct/box-card', { n: CARDS.length }), `<div class="ct-ddcards" data-sk="ct-ddcards-${b.id}">${cards}</div>`)}${box(t('ct/box-layout', { s: cardName(cs), n: os.length }), `<div class="ct-ddgrid">${os.map(opt).join('')}</div>`)}</div>`;
+    return `<div class="ct-dd">${mp}${box(t('ct/box-card', { n: CARDS.length }), `<div class="ct-ddcards" data-sk="ct-ddcards-${b.id}">${cards}</div>`)}${box(t('ct/box-layout', { s: cardName(cs), n: os.length }), `<div class="ct-ddgrid">${os.map(opt).join('')}</div>`)}</div>`;
   }
   function libHtml(opts = {}) {
     const d = C.doc, n = d.blocks.length;
@@ -381,14 +409,14 @@
     return `<div class="ct-ref ${r.st === 'read' ? 'is-read' : ''}"><div class="ct-ref-top">${thumb}<div class="ct-ref-info"><b class="ellipsis">${esc(t('ct/ref-title'))}</b>${line}</div></div>${go}</div>`;
   }
   function promptSec(m, o = {}) {
-    const n = C.prompt.length, ref = o.ref !== false;
+    const n = fullPrompt().length, ref = o.ref !== false;
     return `<div class="ct-sec ct-cmp-pr"><div class="ct-cmp-ph"><label class="ct-lab" for="ct-prompt">${esc(t('ct/cmp-prompt'))}</label>
       <button class="ct-chip ${C.spec ? 'is-on' : ''}" data-act="ctSpec" aria-expanded="${C.spec}" aria-haspopup="dialog">${ic('cube-fill')}<span class="ellipsis">${esc(t('ct/spec-chip'))}</span>${ic('caret-down', 'ct-chev')}</button></div>
       ${ref ? refCard() : ''}
-      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" maxlength="${PMAX}" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(C.prompt)}</textarea>
+      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
         <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
       ${ref ? `<div class="ct-ta-handle" data-ct-grip role="separator" aria-orientation="horizontal" aria-label="${esc(t('ct/resize-tip'))}" title="${esc(t('ct/resize-tip'))}"><i></i></div>` : ''}
-      <p class="caption faint ct-phint">${esc(t('ct/prompt-hint'))}</p>
+      <p class="caption faint ct-phint">${esc(t(ref ? (mob() ? 'ct/mp-agg-m' : 'ct/mp-agg') : 'ct/prompt-hint'))}</p>
       ${C.spec && !m ? specPop() : ''}</div>`;
   }
   const costLine = (m) => `<div class="ct-cmp-cost"><b class="${window.canAfford(COST) ? '' : 'err-text'}">${esc(t('ct/cost-n', { n: COST }))}</b><span>${esc(t(m ? 'ct/balance-eta-m' : 'ct/balance-eta', { n: num(S.credits) }))}</span></div>`;
@@ -467,7 +495,7 @@
   }
   // 打字时不整页重渲染：只更新计数（到上限变红）、「恢复默认提示词」、生成按钮可不可点
   function cmpSync() {
-    const n = C.prompt.length;
+    const n = fullPrompt().length;
     const c = document.querySelector('[data-ct-cnt]'); if (c) { c.textContent = num(n) + '/' + num(PMAX); c.classList.toggle('is-max', n >= PMAX); }
     const r = document.querySelector('[data-ct-restore]'); if (r) r.hidden = !showRestore();
     document.querySelectorAll('[data-ct-go]').forEach((g) => { const ok = canGo(); g.disabled = !ok; g.classList.toggle('is-disabled', !ok); });
@@ -652,13 +680,13 @@
   // 画布工具条「换布局」：电脑 = 展开左栏那一行；手机 = 打开「模块」抽屉并展开那一行
   A.ctLayout = () => { const b = selB(); if (!b) return false; C.open = b.id; C.scrollSel = 'list'; if (mob()) C.msheet = 'lib'; };
   const openB = () => findB(C.open) || selB();
-  A.ctOpt = (o) => { const b = openB(); if (!b || b.o === o) return false; commit(() => { b.o = o; Object.assign(b.p, OPT_P[o] || {}); }); C.sel = b.id; };
+  A.ctOpt = (o) => { const b = openB(); if (!b || b.o === o) return false; commit(() => { b.o = o; Object.assign(b.p, OPT_P[o] || {}); }); C.sel = b.id; mpHl(b.id); };
   // 游戏分区卡片样式：换了样式后原布局不在可选范围 → 换成该样式第一个布局并提示
   A.ctCard = (x) => {
     const b = openB(); if (!b || b.m !== 'zone' || !CARD_OPTS[x] || cardOf(b) === x) return false;
     const keep = CARD_OPTS[x].includes(b.o), o = keep ? b.o : CARD_OPTS[x][0];
     commit(() => { b.p.card = x; if (!keep) { b.o = o; Object.assign(b.p, OPT_P[o] || {}); } });
-    C.sel = b.id;
+    C.sel = b.id; if (!keep) mpHl(b.id);
     if (!keep) window.toast(t('ct/card-swap', { s: cardName(x), o: optName(o) }), { info: true });
   };
   A.ctParam = (arg) => { const b = selB(); if (!b) return false; const [k, v] = arg.split('|'); const val = k === 'cols' || k === 'rows' ? +v : v; if (b.p[k] === val) return false; commit(() => { b.p[k] = val; }); };
@@ -667,10 +695,10 @@
     commit(() => { C.doc.glob[k] = v; C.doc.blocks.forEach((b) => { if (k !== 'h' || b.m === 'zone') b.p[k] = v; }); });
   };
   A.ctEye = (id) => { const b = findB(id); if (!b || (MODS[b.m].fixed && b.m !== 'float')) return false; commit(() => { b.hid = !b.hid; }); if (b.hid && C.sel === id) { C.sel = null; C.open = null; } };
-  const move = (d) => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b), j = i + d; if (i < 0 || j < 0 || j >= L.length) return false; commit(() => { L.splice(i, 1); L.splice(j, 0, b); }); };
+  const move = (d) => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b), j = i + d; if (i < 0 || j < 0 || j >= L.length) return false; commit(() => { L.splice(i, 1); L.splice(j, 0, b); }); mpHl(b.id); };
   A.ctUp = () => move(-1);
   A.ctDown = () => move(1);
-  A.ctDup = () => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b); if (i < 0) return false; const c = JSON.parse(JSON.stringify(b)); c.id = nid(); commit(() => { L.splice(i + 1, 0, c); }); C.sel = c.id; C.open = null; window.toast(t('ct/dup-toast', { m: modName(b.m) })); };
+  A.ctDup = () => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b); if (i < 0) return false; const c = JSON.parse(JSON.stringify(b)); c.id = nid(); commit(() => { L.splice(i + 1, 0, c); }); C.sel = c.id; C.open = null; mpHl(c.id); window.toast(t('ct/dup-toast', { m: modName(b.m) })); };
   // 提示上的「撤销」只撤它自己那一步：之后又撤销 / 重做 / 改了别的（hv 变了），这条直接收掉，不会多撤一步（同编辑器 gcAutoCheck，11-28 回归）；
   // 离开 #/custom 或不在排版画布（生成中 / 成品页）时先收起、点不到（hold），回来时还没到时间就再出
   const undoT = new Map(); // 提示 id → 发出时的 hv
@@ -688,7 +716,7 @@
     const g = C.doc.glob, o = MODS[m].opts[0];
     const b = mk(m, o, null, g);
     commit(() => { C.doc.blocks.splice(idx, 0, b); });
-    C.sel = b.id; C.open = null; C.scrollSel = 'canvas';
+    C.sel = b.id; C.open = null; C.scrollSel = 'canvas'; mpHl(b.id);
     window.toast(t('ct/added', { m: modName(m) }));
     return b;
   }
@@ -714,9 +742,10 @@
 
   // ---------- 生成 ----------
   // 结果页「切换风格」：大弹窗，带着这次结果的风格和提示词（Figma N-D4b 66210:47256 / N-M5b 66210:47514）
+  const resStyle = (r) => (typeof r.sp === 'string' ? r.sp : stylePart(r.prompt || '')) || defPrompt(okTag(r.tag)); // 结果的风格部分（11-30 v4 前存的是整段 / 只有风格）
   A.ctSwitch = () => {
     if (C.stage === 'gen') return false;
-    const r = C.res; if (r) { C.tag = okTag(r.tag); C.prompt = r.prompt || defPrompt(C.tag); C.auto = !!C.tag && C.prompt === defPrompt(C.tag); }
+    const r = C.res; if (r) { C.tag = okTag(r.tag); C.prompt = resStyle(r); C.auto = !!C.tag && C.prompt === defPrompt(C.tag); }
     C.dlg = 'cmp'; C.spec = false; C.picker = false; C.msheet = null; C.preview = false;
   };
   // 点标签：填入该标签当前语言的默认提示词并选中；之前改过的文字被换掉时给提示，可撤销（回到之前的标签 + 文字）。
@@ -797,14 +826,62 @@
     const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.classList.remove('ct-resizing'); sec.classList.remove('is-resizing'); C.taH = h; };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   });
+  // 右栏整段框：【模块提示词】之前 = 风格提示词；之后每行按「模块 · 布局：」对回画布上的模块（改了就记成那个模块的提示词），
+  // 删掉 / 改乱的行不影响模块；离开输入框时整段按画布重新汇总
   I.ctPrompt = (v, el, e) => {
-    const comp = !!(e && e.isComposing); // 输入法拼写中：不改 el.value（会打断输入法，拼音字母留在框里、汉字进不去），拼写结束（compositionend）再截
-    const s = !comp && v.length > PMAX ? v.slice(0, PMAX) : v;
-    if (s !== v) el.value = s;
-    C.prompt = s; C.auto = !!C.tag && s === defPrompt(C.tag);
+    const comp = !!(e && e.isComposing); // 输入法拼写中：不截字，拼写结束（compositionend）再处理
+    let sty = stylePart(v);
+    if (!comp && sty.length > PMAX) sty = sty.slice(0, PMAX);
+    const d = ctxDoc(), h = mpSecHead(), k = v.indexOf(h);
+    if (k >= 0 && d) {
+      const lines = v.slice(k + h.length).split('\n');
+      mpBlocks(d).forEach((b) => {
+        const pre = mpPre(b), ln = lines.find((x) => x.startsWith(pre)); if (ln == null) return;
+        const body = ln.slice(pre.length).slice(0, MPMAX); if (body === mpBody(b)) return;
+        const full = mpHead(b.o) + body;
+        if (full === mpDef(b.o)) delete b.pr; else b.pr = full;
+      });
+    }
+    C.prompt = sty; C.auto = !!C.tag && sty === defPrompt(C.tag);
     cmpSync();
     return false;
   };
+  document.addEventListener('focusout', (e) => { const el = e.target; if (S.route !== 'custom' || !el) return; if (el.id === 'ct-prompt' && el.value !== fullPrompt()) { el.value = fullPrompt(); hlSync(); } if (el.id === 'ct-mp') mpEditId = null; });
+  // 左栏模块提示词：打字不整页重渲染，只同步右栏整段 + 高亮刚改的那行；每次聚焦后第一下记一步撤销
+  let mpEditId = null;
+  I.ctModPr = (v, el) => {
+    const b = openB(); if (!b) return false;
+    if (mpEditId !== b.id) { commit(() => {}); mpEditId = b.id; const u = document.querySelector('[data-act="ctUndo"]'); if (u) u.disabled = false; }
+    const s = v.slice(0, MPMAX);
+    if (s === mpDef(b.o)) delete b.pr; else b.pr = s;
+    const r = document.querySelector('[data-ct-mpreset]'); if (r) r.hidden = typeof b.pr !== 'string';
+    mpHl(b.id); syncFull();
+    return false;
+  };
+  A.ctModPrReset = () => { const b = openB(); if (!b || typeof b.pr !== 'string') return false; commit(() => { delete b.pr; }); mpHl(b.id); };
+  // 右栏整段框跟着刷新（右栏输入框正在打字时不动它）
+  function syncFull() {
+    const ta = document.getElementById('ct-prompt');
+    if (ta && document.activeElement !== ta) { const v = fullPrompt(); if (ta.value !== v) ta.value = v; }
+    cmpSync(); hlSync();
+  }
+  // 刚改的那行短暂高亮（约 2 秒）：textarea 下面垫一层同排版的镜像，只给那行加底色
+  let hl = null, hlT = 0;
+  function mpHl(id) { hl = { id, scroll: true }; clearTimeout(hlT); hlT = setTimeout(() => { hl = null; hlSync(); }, 2000); }
+  function hlSync() {
+    const ta = document.getElementById('ct-prompt'), mr = document.querySelector('[data-ct-hl]');
+    if (!ta || !mr) return;
+    const d = ctxDoc(), b = hl && d && mpBlocks(d).find((x) => x.id === hl.id);
+    const v = ta.value, line = b ? mpPre(b) + mpBody(b) : '', i = line ? v.indexOf(line) : -1;
+    mr.style.width = ta.clientWidth + 'px';
+    if (i < 0) { mr.textContent = ''; return; }
+    mr.innerHTML = esc(v.slice(0, i)) + '<mark>' + esc(line) + '</mark>' + esc(v.slice(i + line.length)) + '\n';
+    const mk = mr.querySelector('mark');
+    if (hl.scroll && mk) { hl.scroll = false; const top = mk.offsetTop, bot = top + mk.offsetHeight; if (top < ta.scrollTop || bot > ta.scrollTop + ta.clientHeight) ta.scrollTop = Math.max(0, top - ta.clientHeight / 3); }
+    mr.scrollTop = ta.scrollTop;
+  }
+  document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'ct-prompt') { const mr = document.querySelector('[data-ct-hl]'); if (mr) mr.scrollTop = e.target.scrollTop; } }, true);
+  window.AFTER_RENDER.push(() => { if (S.route === 'custom') hlSync(); });
   document.addEventListener('compositionend', (e) => { const el = e.target; if (el && el.id === 'ct-prompt') I.ctPrompt(el.value, el, null); });
   A.ctSpec = () => { C.spec = !C.spec; };
   A.ctSpecClose = () => { C.spec = false; };
@@ -821,7 +898,7 @@
     window.costConfirm({ title: t('ct/cc-title'), body: t('ct/cc-desc-prompt'), cost: COST, okLabel: t('ct/cc-ok'), ct: true, onOk: () => startGen(req, doc), onCancel: () => { C.dlg = back.dlg; C.msheet = back.ms; } });
   };
   // 结果页「重新生成 · 50 点」：用这次的风格和提示词直接再来一次
-  A.ctRegenGo = () => { const r = C.res; if (r) { C.tag = okTag(r.tag); C.prompt = r.prompt || defPrompt(C.tag); C.auto = !!C.tag && C.prompt === defPrompt(C.tag); } A.ctGenGo(); };
+  A.ctRegenGo = () => { const r = C.res; if (r) { C.tag = okTag(r.tag); C.prompt = resStyle(r); C.auto = !!C.tag && C.prompt === defPrompt(C.tag); } A.ctGenGo(); };
   // 下载 Figma 源文件（演示：只提示已开始下载；正式版由网关返回 .fig 链接，见 docs/spec-pack/request-example.md）
   A.ctDl = () => { const r = C.res; if (!r) return false; window.toast(t('ct/dl-toast', { f: t('ct/file-name', { s: tagName(r.tag) }) })); return false; };
   // ---------- 生成请求（docs/spec-pack/request-example.md：前端 → 平台 POST /api/ai/page-jobs；规范包永远附带）----------
@@ -834,7 +911,7 @@
     const set = (id) => (sp.iconSets || []).find((x) => x.id === id);
     const icon = (id, names, more) => { const x = set(id); return x ? Object.assign({ set: id, width: x.width, height: x.height, format: 'png', names: names || x.names }, more) : null; };
     const bn = ((sp.banners && sp.banners.sizes) || []).find((x) => x.id === 'general') || { width: 1020, height: 300 };
-    const blank = C.prompt.trim() === '';
+    const blank = C.prompt.trim() === '', sty = blank ? defPrompt(C.tag) : C.prompt.slice(0, PMAX);
     return {
       projectId: null, // 原型没有后端项目；正式版填当前项目 id
       idempotencyKey: 'ct-page-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), // 防重复点击，同 key 只扣一次
@@ -847,7 +924,10 @@
         sequence: sig(d), // 结果匹配用的布局选项序列
       },
       styleTag: C.tag, stylePromptVersion: PROMPT_VER, promptEdited: !blank && C.prompt !== defPrompt(C.tag),
-      prompt: blank ? defPrompt(C.tag) : C.prompt.slice(0, PMAX), // 标签选中、文字清空（或只有空格）→ 用标签默认提示词
+      // 整段 = 风格提示词 + 【模块提示词】（11-30 v4）；标签选中、风格文字清空（或只有空格）→ 风格部分用标签默认
+      stylePrompt: sty,
+      prompt: joinPrompt(sty, d).slice(0, PMAX),
+      modulePrompts: mpBlocks(d).map((b) => ({ id: b.id, module: b.m, option: b.o, prompt: mpOf(b), edited: typeof b.pr === 'string' })),
       specPack: { version: sp.version, source: 'figma:' + src.figmaFile + '/' + src.node, inline: sp },
       outputs: { // 由排版 + 规范包算出来，业主不选
         theme: { keys: ['primary', 'lead', 'neutral_1', 'neutral_2', 'border', 'bg_1', 'bg_2', 'accent_1', 'accent_2', 'accent_3', 'text_primary'], max: 11 },
@@ -874,7 +954,7 @@
       C.gen.p = Math.min(1, (Date.now() - C.gen.t0) / GEN_MS);
       if (C.gen.p >= 1) {
         const { mr, cs } = pick();
-        const r = { x: mr.x, pct: mr.pct, tag, cs, prompt: req.prompt, cost: COST, sec: Math.max(1, Math.round((Date.now() - C.gen.t0) / 1000)), doc, at: Date.now() };
+        const r = { x: mr.x, pct: mr.pct, tag, cs, prompt: req.prompt, sp: req.stylePrompt, cost: COST, sec: Math.max(1, Math.round((Date.now() - C.gen.t0) / 1000)), doc, at: Date.now() };
         C.res = Object.assign({ req }, r);
         C.last = r; // 存本地的不带请求（规范包全文），请求看 CT.lastRequest
         C.gen = null; C.stage = 'result'; C.rtab = 'ai';
@@ -1079,7 +1159,7 @@
     else {
       const L = C.doc.blocks; let to = d.tg.idx; const from = d.from;
       if (to > from) to--;
-      if (to !== from) { const b = L[from]; commit(() => { L.splice(from, 1); L.splice(to, 0, b); }); C.sel = b.id; C.scrollSel = 'canvas'; }
+      if (to !== from) { const b = L[from]; commit(() => { L.splice(from, 1); L.splice(to, 0, b); }); C.sel = b.id; C.scrollSel = 'canvas'; mpHl(b.id); }
     }
     window.render();
   }

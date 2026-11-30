@@ -605,3 +605,18 @@ body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-s
 
 /* 区块工具条删除按钮用红色（11-30，Figma 区块工具条 · 竖向 ib-删除 绑 color/status/error） */
 .ct-tb[data-act="ctDel"]:not(:disabled) { color: var(--error); }
+
+/* ---------- 11-30 v4 模块提示词（Figma 26 提示词独立框：布局框上方单独一框，间距 8）---------- */
+.ct-mpbox { gap: 6px; }
+.ct-mph { display: flex; align-items: center; gap: var(--space-8); min-height: 18px; }
+.ct-mpreset { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--brand); }
+.ct-mpreset[hidden] { display: none; }
+.ct-mpreset .ic { width: 12px; height: 12px; }
+.ct-mpta { display: block; width: 100%; min-height: calc(3 * var(--lh-body-sm) + 16px); padding: var(--space-8) var(--space-12); border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--border); background: var(--bg-surface); color: var(--text); font: inherit; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); resize: vertical; outline: 0; }
+.ct-mpta:focus { border-color: var(--brand); box-shadow: 0 0 0 .5px var(--brand); }
+/* 右栏整段框：textarea 下面垫镜像层，刚改的那行短暂加主色浅底 */
+.ct-ta-in { position: relative; flex: 1; min-height: 0; display: flex; }
+.ct-ta-in textarea { position: relative; z-index: 1; }
+.ct-ta-hl { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; pointer-events: none; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; font-size: var(--fs-body); line-height: var(--lh-body); }
+.ct-ta-hl mark { color: transparent; background: var(--brand-subtle); border-radius: 3px; box-shadow: 0 0 0 2px var(--brand-subtle); animation: ct-hl-in .2s ease-out; }
+@keyframes ct-hl-in { from { background: transparent; box-shadow: none; } }
