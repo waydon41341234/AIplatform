@@ -391,8 +391,8 @@ Object.assign(window.I18N, {
   'ct/mp-edited': ['已改', '已改', 'Edited', 'Đã sửa'],
   'ct/mp-reset': ['恢复默认', '恢復預設', 'Reset', 'Mặc định'],
   'ct/mp-sec': ['【模块提示词】', '【模組提示詞】', '[Module prompts]', '[Câu lệnh mô-đun]'],
-  'ct/mp-agg': ['左侧各模块提示词修改后自动汇总', '左側各模組提示詞修改後自動彙總', 'Module prompts edited on the left are merged in automatically', 'Câu lệnh từng mô-đun ở cột trái được tự gộp vào đây'],
-  'ct/mp-agg-m': ['模块抽屉里各模块提示词修改后自动汇总', '模組抽屜裡各模組提示詞修改後自動彙總', 'Module prompts edited in the Modules drawer are merged in automatically', 'Câu lệnh mô-đun sửa trong ngăn Mô-đun được tự gộp vào đây'],
+  'ct/mp-agg': ['模块提示词自动汇总', '模組提示詞自動彙總', 'Module prompts, auto-merged', 'Tự gộp câu lệnh mô-đun'],
+  'ct/mp-agg-m': ['模块提示词自动汇总', '模組提示詞自動彙總', 'Module prompts, auto-merged', 'Tự gộp câu lệnh mô-đun'],
   // 11-30 v4 新增模块上限
   'ct/lim-hint': ['顶部栏、导航、游戏菜单限 1 个，其他限 2 个', '頂部欄、導航、遊戲選單限 1 個，其他限 2 個', 'Top bar, navs and game menu: 1 each; others: 2', 'Thanh trên, điều hướng, menu trò chơi: 1; còn lại: 2'],
   'ct/lim-max': ['已达上限', '已達上限', 'Limit reached', 'Đã đủ'],

@@ -677,3 +677,5 @@ body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-s
 .ct-real-rail { flex: none; padding: 10px 0 0 12px; }
 .ct-real-g4r { flex: none; }
 .ct-real-fl { position: absolute; right: 24px; }
+.ct-cmp-pt { min-width: 0; }
+.ct-cmp-pt .ct-shint { margin: 2px 0 0; }
