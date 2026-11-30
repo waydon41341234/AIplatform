@@ -181,7 +181,7 @@
     const st = X().st, imgs = (k) => (st[k] && st[k].imgs && st[k].imgs.length ? st[k].imgs.map((x) => x && x.src).filter(Boolean) : null);
     const sh = (k, s) => (st[k] && st[k].sh && st[k].sh[s] ? st[k].sh[s].cells : []);
     return {
-      logo: imgs('logo'), banner: imgs('banner'), jackpot: imgs('jackpot'), badge: imgs('badge'),
+      logo: imgs('logo'), banner: imgs('banner'), jackpot: imgs('jackpot'), badge: imgs('badge'), fallback: imgs('fallback'),
       gt: (i) => sh('gametype', 0)[i], msg: (i) => sh('msg', 0)[i], fav: (i) => sh('fav', 0)[i],
       fn: (i) => (i < 0 ? null : i < 20 ? sh('fn', 0)[i] : sh('fn', 1)[i - 20]),
       bn: (i, on) => (i < 0 ? null : sh('bn', Math.floor(i / 7))[(i % 7) + (on ? 7 : 0)]),
@@ -219,6 +219,8 @@
         const cells = r.querySelectorAll('.q-cell'), cim = (k) => cells[k] && (cells[k].querySelector('.q-cim') || cells[k]);
         mk(cim(0), 'fallback'); mk(cells[1] && cells[1].querySelector('.q-star'), 'fav'); mk(cim(2), 'badge', true);
         r.querySelectorAll('.q-star').forEach((s) => sw(s, art.fav(/star-on/.test(s.getAttribute('src') || '') ? 1 : 0)));
+        // 兜底图标：游戏图加载失败时显示的那张 → 预览里放在第 1 格（就是编号 9 的位置），居中等比放进卡片底色里
+        if (art.fallback && cim(0)) { const c = cim(0); c.style.backgroundImage = `url("${art.fallback[0]}")`; c.style.backgroundSize = 'contain'; c.style.backgroundRepeat = 'no-repeat'; c.style.backgroundPosition = 'center'; }
         if (art.badge && cim(2)) { const c = cim(2), b = document.createElement('img'); c.style.position = 'relative'; b.className = 'ct-x-badge'; b.setAttribute('src', art.badge[0]); b.setAttribute('alt', ''); c.appendChild(b); }
         const zi = r.querySelector('.q-zi img'), zt = r.querySelector('.q-zt'); if (zi && zt) sw(zi, art.gt(idxOf(GT, zt.textContent)));
       } else if (/^J/.test(o)) {
@@ -303,7 +305,7 @@
   const progHtml = (p) => `<span class="ct-x-pill ${p.ok ? 'is-ok' : ''}">${esc(t('ct/ext-progress', p))}</span><span class="ct-x-bar ${p.ok ? 'is-ok' : ''}"><i style="width:${p.n ? Math.round((100 * p.u) / p.n) : 0}%"></i></span>`;
   const hint = (p) => `<span class="ct-x-hint ${p.ok ? 'is-ok' : ''}">${esc(p.ok ? t('ct/ext-gen-hint-ok') : p.rn - p.r === 1 ? t('ct/ext-gen-hint-1') : t('ct/ext-gen-hint', { n: p.rn - p.r }))}</span>`;
   const genBtn = (p) => `<button class="btn btn-primary ct-x-go ${p.ok ? '' : 'is-disabled'}" data-act="ctXGen" ${p.ok ? '' : 'disabled'}>${ic('sparkle-fill', 'ic-16')}<span class="ellipsis">${esc(t('ct/ext-generate'))}</span></button>`;
-  const copyAll = (cls = '') => `<button class="btn btn-secondary ${cls} ct-x-copyall" data-act="ctXCopyAll">${ic('copy', 'ic-16')}<span class="ellipsis">${esc(t('ct/ext-copy-all'))}</span></button>`;
+  const copyAll = (cls = '') => `<button class="btn btn-secondary ${cls} ct-x-copyall" data-act="ctXCopyAll" title="${esc(t('ct/ext-copy-all'))}" aria-label="${esc(t('ct/ext-copy-all'))}">${ic('copy', 'ic-16')}<span class="ellipsis">${esc(t('ct/ext-copy-all'))}</span></button>`;
   const backB = (act, lab) => `<button class="ibtn ibtn-sm" data-act="${act}" title="${esc(lab)}" aria-label="${esc(lab)}">${ic('caret-left')}</button>`;
 
   function extView() {

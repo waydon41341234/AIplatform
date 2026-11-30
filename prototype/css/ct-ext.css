@@ -219,3 +219,8 @@
   .ct-x-steps { grid-template-columns: 1fr; }
   .ct-x-raside { width: 300px; }
 }
+
+/* 手机顶栏：标题最多两行；英文 / 越南语「复制全部提示词」太长 → 只留图标（title 里有全文），把位置让给标题 */
+.ct-x-mtop .ct-x-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+html:is([lang="vi"], [lang="en"]) .ct-x-mtop .ct-x-copyall span { display: none; }
+html:is([lang="vi"], [lang="en"]) .ct-x-mtop .ct-x-copyall { flex: none; width: 36px; padding: 0; justify-content: center; }
