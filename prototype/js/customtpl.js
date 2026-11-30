@@ -16,7 +16,7 @@
     topbar: { ic: 'browser-fill', fixed: true, opts: ['T1', 'T2', 'T3', 'T4'] },
     bottomnav: { ic: 'rows-fill', fixed: true, opts: ['BN1', 'BN2'] },
     float: { ic: 'push-pin-fill', fixed: true, opts: ['X1', 'X2'] },
-    banner: { ic: 'image-fill', opts: ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'] },
+    banner: { ic: 'image-fill', opts: ['B5', 'B6', 'B7', 'B8'] }, // 11-30 v4：只留 4 种尺寸（大 / 中 / 通用 / 小），旧 B1~B4 迁移见 BN_MIG
     notice: { ic: 'bell-fill', opts: ['N1', 'N2', 'N3', 'N4'] },
     account: { ic: 'dots-nine-fill', opts: ['M1', 'M2', 'M3'] },
     gamemenu: { ic: 'diamonds-four-fill', opts: ['G1', 'G2', 'G3', 'G4'] },
@@ -91,11 +91,11 @@
   // 综合版1（11-28，原名经典蓝白）：由通用版式「综合版1」首页反推，Figma WF 起始 夜 66145:11544 / 日 66145:11821，组件 66149:93634
   const ST = {
     blank: { top: 'T2', bn: 'BN1', fl: null, c: [] },
-    classic: { top: 'T4', bn: 'BN1', fl: null, c: [['banner', 'B4'], ['notice', 'N1'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C1b', 'H1']] },
-    A: { top: 'T1', bn: 'BN1', fl: 'X1', c: [['banner', 'B1'], ['notice', 'N1'], ['account', 'M1'], ['gamemenu', 'G1'], ['zone', 'C1a', 'H1'], ['promo', 'P1'], ['zone', 'C5', 'H1'], ['jackpot', 'J2'], ['zone', 'C3', 'H1'], ['zone', 'C1b', 'H1'], ['rank', 'R1'], ['app', 'D1'], ['footer', 'F1']] },
-    B: { top: 'T3', bn: 'BN1', fl: null, c: [['banner', 'B3'], ['promo', 'P1'], ['jackpot', 'J1'], ['notice', 'N2'], ['gamemenu', 'G3'], ['zone', 'C1a', 'H2'], ['footer', 'F2']] },
-    C: { top: 'T2', bn: 'BN2', fl: 'X1', c: [['banner', 'B2'], ['notice', 'N3'], ['search', 'S1'], ['gamemenu', 'G2'], ['zone', 'C2', 'H3'], ['zone', 'C2', 'H3'], ['zone', 'C1b', 'H3'], ['zone', 'C2', 'H3'], ['app', 'D2'], ['footer', 'F3']] },
-    D: { top: 'T4', bn: 'BN2', fl: 'X2', c: [['banner', 'B3'], ['notice', 'N4'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C6', 'H4'], ['zone', 'C6', 'H4'], ['footer', 'F2']] },
+    classic: { top: 'T4', bn: 'BN1', fl: null, c: [['banner', 'B7'], ['notice', 'N1'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C1b', 'H1']] },
+    A: { top: 'T1', bn: 'BN1', fl: 'X1', c: [['banner', 'B5'], ['notice', 'N1'], ['account', 'M1'], ['gamemenu', 'G1'], ['zone', 'C1a', 'H1'], ['promo', 'P1'], ['zone', 'C5', 'H1'], ['jackpot', 'J2'], ['zone', 'C3', 'H1'], ['zone', 'C1b', 'H1'], ['rank', 'R1'], ['app', 'D1'], ['footer', 'F1']] },
+    B: { top: 'T3', bn: 'BN1', fl: null, c: [['banner', 'B7'], ['promo', 'P1'], ['jackpot', 'J1'], ['notice', 'N2'], ['gamemenu', 'G3'], ['zone', 'C1a', 'H2'], ['footer', 'F2']] },
+    C: { top: 'T2', bn: 'BN2', fl: 'X1', c: [['banner', 'B7'], ['notice', 'N3'], ['search', 'S1'], ['gamemenu', 'G2'], ['zone', 'C2', 'H3'], ['zone', 'C2', 'H3'], ['zone', 'C1b', 'H3'], ['zone', 'C2', 'H3'], ['app', 'D2'], ['footer', 'F3']] },
+    D: { top: 'T4', bn: 'BN2', fl: 'X2', c: [['banner', 'B7'], ['notice', 'N4'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C6', 'H4'], ['zone', 'C6', 'H4'], ['footer', 'F2']] },
   };
   const START_KEYS = ['blank', 'classic', 'A', 'B', 'C', 'D']; // 综合版1 = 第 2 张卡（Figma D1 65829:5185 / M1 65830:7300）
   let seq = 0;
@@ -136,6 +136,11 @@
   const LS = window.LS;
   const saved = LS.get('ct', null) || {};
   const okDoc = (d) => d && d.fixed && d.fixed.topbar && Array.isArray(d.blocks);
+  // 11-30 v4 Banner 只留 B5~B8：旧存档里的 B1（750×340 通栏）→ B5 大尺寸，B2 / B3 / B4（圆角 710 宽）→ B7 通用尺寸
+  const BN_MIG = { B1: 'B5', B2: 'B7', B3: 'B7', B4: 'B7' };
+  const migDoc = (d) => { if (d && Array.isArray(d.blocks)) d.blocks.forEach((b) => { if (b && b.m === 'banner' && BN_MIG[b.o]) b.o = BN_MIG[b.o]; }); return d; };
+  if (okDoc(saved.doc)) migDoc(saved.doc);
+  if (saved.last && okDoc(saved.last.doc)) migDoc(saved.last.doc);
   // 11-28 简化版迁移（旧存档 { style: green|gold|night|blue|custom, cp } → { tag, prompt, auto }）：
   // 旧风格换成对应标签，提示词跟着标签默认（随语言）；'custom'（自定义配色，已删）没有对应标签 → 不选标签、空提示词
   function migCmp(sv) {
@@ -207,11 +212,6 @@
     T3: () => `<div class="wf-tb">${IM(180, 56, 'border-radius:6px')}<span class="grow"></span>${ICO(38, 40, 8)}${ICO(38, 40, 8)}${BT(t('ct/wf-login'), true)}${BT(t('ct/wf-register'))}</div>`,
     T4: () => `<div class="wf-tb">${IM(200, 56, 'border-radius:6px')}<span class="grow"></span>${DT(46)}${DT(46)}${DT(46)}</div>`,
     // Banner
-    B1: () => `<div class="rel">${IM('100%', 340, 'border-radius:0')}${dots('is-in')}</div>`,
-    B2: () => pad(`${IM('100%', 320)}${dots()}`),
-    B3: () => pad(`<div class="rel">${IM('100%', 320)}${dots('is-in')}</div>`),
-    // B4 = 综合版1 的 Banner：矮版圆角 710×208，小指示器在图内（11-30，WF/Banner 66225:65646）
-    B4: () => pad(`<div class="rel">${IM('100%', 208)}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`),
     // B5~B8 = 4 种尺寸（11-30，WF/Banner 66229:408874…，规格按 11-26 定）：大 750×340 通栏（上传 1500×680）/ 中 750×221 通栏直角（1020×300）/ 通用 710×209（1020×300）/ 小 230×146 一行 3 张（320×202）
     B5: () => `<div class="rel">${IM('100%', 340, 'border-radius:0')}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`,
     B6: () => `<div class="rel">${IM('100%', 221, 'border-radius:0')}<span class="wf-dots is-in is-sm"><b class="on"></b><b></b><b></b><b></b><b></b></span></div>`,
@@ -343,9 +343,10 @@
       ${fixed ? '' : `<span class="ct-hdl" data-ct-h aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>`}<i class="ct-live ${b.hid ? 'is-off' : ''}"></i>${ic(MODS[b.m].ic, 'ic-16 ct-row-ic')}<span class="ct-row-n ellipsis">${esc(name)}</span><span class="ct-row-c">${esc(b.m === 'float' ? optName(b.o) : tag(b))}</span>${eye}</div>${open && !b.hid ? ddHtml(b) : ''}`;
   }
   function ddHtml(b) {
-    const opt = (o) => `<button class="ct-ddopt ${b.o === o ? 'is-on' : ''}" data-act="ctOpt" data-arg="${o}" aria-pressed="${b.o === o}"><span class="ct-ddth">${optThumb(b, o)}</span><span class="ct-ddn ellipsis">${esc(optName(o))}</span></button>`;
+    const bn = b.m === 'banner'; // Banner 4 种尺寸：显示「B5 · 大尺寸」，规格放悬停提示
+    const opt = (o) => `<button class="ct-ddopt ${b.o === o ? 'is-on' : ''}" data-act="ctOpt" data-arg="${o}" aria-pressed="${b.o === o}"${bn ? ` title="${esc(t('ct/o-' + o + '-sz'))}"` : ''}><span class="ct-ddth">${optThumb(b, o)}</span><span class="ct-ddn ellipsis">${esc(bn ? o + ' · ' + optName(o) : optName(o))}</span></button>`;
     const box = (h, inner) => `<div class="ct-ddbox"><div class="ct-ddh">${esc(h)}</div>${inner}</div>`;
-    if (b.m !== 'zone') return `<div class="ct-dd">${box(t('ct/dd-layouts', { n: MODS[b.m].opts.length }), `<div class="ct-ddgrid">${MODS[b.m].opts.map(opt).join('')}</div>`)}</div>`;
+    if (b.m !== 'zone') return `<div class="ct-dd">${box(t('ct/dd-layouts', { m: modName(b.m), n: MODS[b.m].opts.length }), `<div class="ct-ddgrid">${MODS[b.m].opts.map(opt).join('')}</div>`)}</div>`;
     const cs = cardOf(b), os = CARD_OPTS[cs];
     const cards = CARDS.map((x) => `<button class="ct-ddcard ${cs === x ? 'is-on' : ''}" data-act="ctCard" data-arg="${x}" aria-pressed="${cs === x}"><span class="th">${cardMini(x)}</span><b class="ellipsis">${esc(cardName(x))}</b><small class="ellipsis">${esc(t('game-card/upload-size/' + CARDS.indexOf(x)))}</small></button>`).join('');
     return `<div class="ct-dd">${box(t('ct/box-card', { n: CARDS.length }), `<div class="ct-ddcards" data-sk="ct-ddcards-${b.id}">${cards}</div>`)}${box(t('ct/box-layout', { s: cardName(cs), n: os.length }), `<div class="ct-ddgrid">${os.map(opt).join('')}</div>`)}</div>`;
