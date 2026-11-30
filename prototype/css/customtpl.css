@@ -679,3 +679,11 @@ body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-s
 .ct-real-fl { position: absolute; right: 24px; }
 .ct-cmp-pt { min-width: 0; }
 .ct-cmp-pt .ct-shint { margin: 2px 0 0; }
+.btn.is-locked { opacity: .45; cursor: not-allowed; }
+/* 11-30 蓝色复制按钮（Figma AIF/CopyBtn 66273:8156）：淡蓝底 + 蓝字蓝图标；提示词框右上角浮着，左栏模块提示词框放标题行右侧 */
+.ct-ta { position: relative; }
+.ct-copy { display: inline-flex; align-items: center; gap: var(--space-4); height: 24px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--brand-subtle); color: var(--brand); font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 500; flex: none; }
+.ct-copy:hover { filter: brightness(1.08); }
+.ct-copy .ic { width: 14px; height: 14px; }
+.ct-ta > .ct-copy { position: absolute; top: 8px; right: 10px; z-index: 2; box-shadow: 0 0 0 4px var(--bg-sunken); }
+.ct-copy.is-sm { height: 22px; padding: 0 8px 0 6px; }

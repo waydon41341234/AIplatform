@@ -53,16 +53,21 @@
   // ---------- 11-30 v4 模块提示词（Figma 26 提示词独立框）----------
   // 每个布局一段默认提示词（ct/mp-<布局>，经典蓝白描述）；业主改过才存在区块上（b.pr），没改过跟着布局 / 语言走；
   // 换布局：没改过 → 换成新布局的默认；改过 → 保留业主写的
-  const mpDef = (o) => t('ct/mp-' + o);
-  const mpOf = (b) => (typeof b.pr === 'string' ? b.pr : mpDef(b.o));
-  const mpHead = (o) => { const m = /^(.*?)(：|: )/.exec(mpDef(o)); return m ? m[0] : ''; }; // 默认提示词「：」前的抬头（汇总时行首已有模块 · 布局名，去掉不重复）
-  const mpBody = (b) => { const s = mpOf(b), h = mpHead(b.o); return h && s.startsWith(h) ? s.slice(h.length) : s; };
-  const colon = () => (/^zh/.test(window.S.lang) ? '：' : ': ');
-  const mpPre = (b) => `${modName(b.m)} · ${b.o} ${optName(b.o)}${colon()}`;
+  // 11-30 汇总改版：默认提示词里的颜色写成 {p}{c}{s}{a}{t}（主色 / 卡片底 / 浅底 / 点缀 / 文字），按当前风格换成该风格的叫法（ct/cw-<风格>），
+  // 所以换风格时没改过的模块提示词跟着换色；业主改过的（b.pr）原样保留
+  const cwOf = (tag) => t('ct/cw-' + (tag && window.I18N['ct/cw-' + tag] ? tag : 'classic')).split('|');
+  const fillCw = (s, tag) => s.replace(/\{([pcsat])\}/g, (x, r) => cwOf(tag)['pcsat'.indexOf(r)] || '');
+  const mpDef = (o, tag = C.tag) => fillCw(t('ct/mp-' + o), tag);
+  const mpOf = (b, tag) => (typeof b.pr === 'string' ? b.pr : mpDef(b.o, tag));
+  // 提示词开头的模块名（「顶部栏 Logo+登录注册 · 750×90：…」）在汇总里已经是段标题，正文去掉它：返回 [去掉的开头, 正文]
+  const mpSplit = (s, m) => { const n = modName(m); if (!s.startsWith(n)) return ['', s]; const r = s.slice(n.length).replace(/^[\s,，、]+/, ''); return [s.slice(0, s.length - r.length), r]; };
+  const mpBody = (b, tag) => mpSplit(mpOf(b, tag), b.m)[1];
+  const brk = (x) => (/^zh/.test(window.S.lang) ? `【${x}】` : `[${x}]`);
   // 汇总顺序 = 画布顺序：顶部栏 → 可见内容区块 → 底部导航 → 悬浮层
   const mpBlocks = (d) => [d.fixed.topbar].concat(d.blocks.filter((b) => !b.hid), [d.fixed.bottomnav], d.fixed.float.hid ? [] : [d.fixed.float]);
-  const mpSecHead = () => t('ct/mp-sec');
-  const mpSection = (d) => [mpSecHead()].concat(mpBlocks(d).map((b) => mpPre(b) + mpBody(b))).join('\n');
+  // 每段标题 = 左栏模块名（不用 T1 / G4 这类代号）；同一种模块放了两个 → 第二个标「模块名 2」
+  function mpTitles(d) { const n = {}; return mpBlocks(d).map((b) => { n[b.m] = (n[b.m] || 0) + 1; return { b, title: brk(modName(b.m) + (n[b.m] > 1 ? ' ' + n[b.m] : '')) }; }); }
+  const mpSection = (d, tag) => mpTitles(d).map(({ b, title }) => title + '\n' + mpBody(b, tag)).join('\n\n');
 
   // ---------- 配色版本（演示结果用现成整页图：4 版式 × 4 配色，Figma 04 配色版本页；生成中画布按它逐块上色）----------
   const STYLES = {
@@ -98,7 +103,7 @@
   const normHex = (v) => { const m = HEX_RE.exec(String(v || '').trim()); if (!m) return null; let h = m[1]; if (h.length === 3) h = h.replace(/./g, (c) => c + c); return '#' + h.toUpperCase(); };
   const PMAX = 6000; // 提示词上限（11-29 起默认提示词是整段结构化长文，见 docs/ai-prompts.md「5 套风格提示词」；11-30 v4 整段 = 风格提示词 + 【模块提示词】汇总，放宽到 6000）
   const MPMAX = 300; // 单个模块提示词上限
-  const PROMPT_VER = 'ct-style-v2';
+  const PROMPT_VER = 'ct-style-v3'; // v3（11-30）：风格提示词只留整体视觉 + 材质语言，模块结构改由【模块名】分段汇总
   const okTag = (k) => (TAGS[k] ? k : null);
   const tagName = (k) => t(k ? 'ct/tag-' + k : 'ct/tag-none');
   const defPrompt = (k) => (k ? t('ct/prompt-' + k) : '');
@@ -205,20 +210,28 @@
   const edited = () => C.prompt.trim() !== '' && C.prompt !== defPrompt(C.tag); // 有字且和当前标签默认不同（没标签时有字就算）
   // 整段提示词 = 风格提示词（C.prompt，标签默认 / 业主写的）+ 【模块提示词】（按画布实时汇总，见 mpSection）
   const ctxDoc = () => (C.stage === 'result' && C.res && C.res.doc ? C.res.doc : C.doc);
-  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return (st ? st + '\n' : '') + mpSection(d || ctxDoc()) + (PAL[tag] ? '\n' + colLine(tag) : ''); };
+  // 整段（11-30 上下结构，Figma V4-D1 66251:79404）：【整体风格 · 风格名】+ 风格提示词 → 每个模块一段【模块名】+ 具体结构 → 【全局约束】→ 【色值】，段与段空一行
+  const styleHead = (tag) => (tag ? t('ct/agg-style', { s: tagName(tag) }) : t('ct/agg-style0'));
+  const consPart = (tag) => t('ct/cons-sec') + '\n' + t('ct/cons-' + (tag && window.I18N['ct/cons-' + tag] ? tag : 'custom'));
+  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return [styleHead(tag) + (st ? '\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
   const fullPrompt = (d) => joinPrompt(C.prompt, d);
-  // 去掉整段里的【模块提示词】（及之后），只留风格部分（旧结果存的是整段）
-  const SEC_HEADS = () => (window.I18N['ct/mp-sec'] || []).concat(window.I18N['ct/col-sec'] || []);
+  // 从整段里取回风格部分：去掉第一行【整体风格…】，到第一个单独成行的段标题为止（风格提示词自己的【整体视觉】【材质语言】不算；旧结果的【模块提示词】也在这里截掉）
+  const STY_SECS = ['整体视觉', '整體視覺', '材质语言', '材質語言'];
+  const isHead = (ln) => /^(【[^】]+】|\[[^\]]+\])$/.test(ln.trim());
+  const isStyleHead = (ln) => (window.I18N['ct/agg-style0'] || []).some((h) => ln.startsWith(h.slice(0, -1)));
   function stylePart(v) {
-    let i = -1;
-    SEC_HEADS().forEach((h) => { const k = v.indexOf(h); if (k >= 0 && (i < 0 || k < i)) i = k; });
-    return (i < 0 ? v : v.slice(0, i)).replace(/\s+$/, '');
+    const ls = String(v || '').split('\n');
+    if (ls.length && isStyleHead(ls[0])) ls.shift();
+    const i = ls.findIndex((ln) => isHead(ln) && !STY_SECS.includes(ln.trim().slice(1, -1)));
+    const old = ls.findIndex((ln) => (window.I18N['ct/col-sec'] || []).some((h) => ln.startsWith(h))); // 11-30 前的整段：【色值】和数值同一行
+    const cut = [i, old].filter((x) => x >= 0); const k = cut.length ? Math.min(...cut) : -1;
+    return (k < 0 ? ls : ls.slice(0, k)).join('\n').replace(/^\s+|\s+$/g, '');
   }
   const colOf = (tag, k) => ((C.cols[tag] || {})[k]) || PAL[tag][CKEYS.indexOf(k)];
   const colsOf = (tag) => { const o = {}; CKEYS.forEach((k) => { o[k] = colOf(tag, k); }); return o; };
   const colEdited = (tag) => !!(C.cols[tag] && Object.keys(C.cols[tag]).length);
   function setCol(tag, k, hex) { const c = (C.cols[tag] = C.cols[tag] || {}); if (hex === PAL[tag][CKEYS.indexOf(k)]) delete c[k]; else c[k] = hex; if (!Object.keys(c).length) delete C.cols[tag]; }
-  const colLine = (tag) => t('ct/col-sec') + CKEYS.map((k) => `${k} ${colOf(tag, k)}`).join(' · ');
+  const colLine = (tag) => t('ct/col-sec') + '\n' + CKEYS.map((k) => `${k} ${colOf(tag, k)}`).join(' · ');
   const canGo = () => (!!C.tag || C.prompt.trim() !== '') && fullPrompt().length <= PMAX;
   let savedSnap = '';
   window.AFTER_RENDER.push(() => {
@@ -378,6 +391,11 @@
   const ctSheet = (inner, cls = '', closeAct = 'ctClose') => { const st = still('s:' + cls); return `<div class="scrim${st}" data-act="${closeAct}"></div><div class="sheet ct-sheet ${cls}${st}" role="dialog"><div class="sheet-grab"></div>${inner}</div>`; };
   const ctDialog = (inner, cls = '', closeAct = 'ctClose') => { const st = still('d:' + cls); return `<div class="scrim${st}" data-act="${closeAct}"></div><div class="dialog ct-dlg ${cls}${st}" role="dialog">${inner}</div>`; };
   const pcLocked = () => !window.PC_OPEN;
+  // 11-30 Waydon：生成后「进入编辑器调整细节」先锁上（Figma V4-R1/R2）：按钮半透明 + 锁图标，点了提示「暂未开放」；开放时改成 true
+  window.CT_EDIT_OPEN = false;
+  const editLocked = () => !window.CT_EDIT_OPEN;
+  const editIc = () => ic(editLocked() ? 'lock-fill' : 'pencil-simple-fill', 'ic-16');
+  const editAttr = () => (editLocked() ? ' is-locked" aria-disabled="true' : '');
   function devSeg() {
     return `<div class="iseg" role="group">${[['h5', 'device-mobile', 'ed/device-h5'], ['pc', 'desktop', 'ed/device-pc']].map(([v, i, k]) => { const lk = v === 'pc' && pcLocked(); return `<button class="${v === 'h5' ? 'is-on' : ''}${lk ? ' is-locked' : ''}" data-act="ctDevice" data-arg="${v}" title="${esc(t(k))}" aria-label="${esc(t(k))}"${lk ? ' aria-disabled="true"' : ''}>${ic(i)}${lk ? `<span class="pc-lock" aria-hidden="true">${ic('lock-fill')}</span>` : ''}</button>`; }).join('')}</div>`;
   }
@@ -398,7 +416,7 @@
     const box = (h, inner) => `<div class="ct-ddbox"><div class="ct-ddh">${esc(h)}</div>${inner}</div>`;
     // 11-30 v4：布局框上面单独一个「默认提示词 · 可编辑」框（间距 8）
     const ed = typeof b.pr === 'string';
-    const mp = `<div class="ct-ddbox ct-mpbox"><div class="ct-ddh ct-mph"><label class="grow" for="ct-mp">${esc(t('ct/mp-label'))}</label><button class="ct-mpreset" data-act="ctModPrReset" data-ct-mpreset ${ed ? '' : 'hidden'}>${ic('arrow-counter-clockwise', 'ic-12')}${esc(t('ct/mp-reset'))}</button></div><textarea id="ct-mp" class="ct-mpta" data-input="ctModPr" data-sk="ct-mp-${b.id}" rows="3" maxlength="${MPMAX}">${esc(mpOf(b))}</textarea></div>`;
+    const mp = `<div class="ct-ddbox ct-mpbox"><div class="ct-ddh ct-mph"><label class="grow" for="ct-mp">${esc(t('ct/mp-label'))}</label><button class="ct-mpreset" data-act="ctModPrReset" data-ct-mpreset ${ed ? '' : 'hidden'}>${ic('arrow-counter-clockwise', 'ic-12')}${esc(t('ct/mp-reset'))}</button>${copyBtn('ctCopyMp', 'is-sm')}</div><textarea id="ct-mp" class="ct-mpta" data-input="ctModPr" data-sk="ct-mp-${b.id}" rows="3" maxlength="${MPMAX}">${esc(mpOf(b))}</textarea></div>`;
     if (b.m !== 'zone') return `<div class="ct-dd">${mp}${box(t('ct/dd-layouts', { m: modName(b.m), n: MODS[b.m].opts.length }), `<div class="ct-ddgrid">${MODS[b.m].opts.map(opt).join('')}</div>`)}</div>`;
     const cs = cardOf(b), os = CARD_OPTS[cs];
     const cards = CARDS.map((x) => `<button class="ct-ddcard ${cs === x ? 'is-on' : ''}" data-act="ctCard" data-arg="${x}" aria-pressed="${cs === x}"><span class="th">${cardMini(x)}</span><b class="ellipsis">${esc(cardName(x))}</b><small class="ellipsis">${esc(t('game-card/upload-size/' + CARDS.indexOf(x)))}</small></button>`).join('');
@@ -453,13 +471,12 @@
   }
   function promptSec(m, o = {}) {
     const n = fullPrompt().length, ref = o.ref !== false;
-    return `<div class="ct-sec ct-cmp-pr"><div class="ct-cmp-ph"><div class="grow ct-cmp-pt"><label class="ct-lab" for="ct-prompt">${esc(t('ct/cmp-prompt'))}</label>${ref ? `<p class="caption faint ct-shint">${esc(t(mob() ? 'ct/mp-agg-m' : 'ct/mp-agg'))}</p>` : ''}</div>
+    return `<div class="ct-sec ct-cmp-pr"><div class="ct-cmp-ph"><div class="grow ct-cmp-pt"><label class="ct-lab" for="ct-prompt">${esc(t('ct/cmp-prompt'))}</label><p class="caption faint ct-shint">${esc(t(mob() ? 'ct/mp-agg-m' : 'ct/mp-agg'))}</p></div>
       <button class="ct-chip ${C.spec ? 'is-on' : ''}" data-act="ctSpec" aria-expanded="${C.spec}" aria-haspopup="dialog">${ic('cube-fill')}<span class="ellipsis">${esc(t('ct/spec-chip'))}</span>${ic('caret-down', 'ct-chev')}</button></div>
       ${ref ? refCard() : ''}
-      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
+      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}>${copyBtn('ctCopy')}<div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
         <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
       ${ref ? `<div class="ct-ta-handle" data-ct-grip role="separator" aria-orientation="horizontal" aria-label="${esc(t('ct/resize-tip'))}" title="${esc(t('ct/resize-tip'))}"><i></i></div>` : ''}
-      ${ref ? '' : `<p class="caption faint ct-phint">${esc(t('ct/prompt-hint'))}</p>`}
       ${C.spec && !m ? specPop() : ''}</div>`;
   }
   const costLine = (m) => `<div class="ct-cmp-cost"><b class="${window.canAfford(COST) ? '' : 'err-text'}">${esc(t('ct/cost-n', { n: COST }))}</b><span>${esc(t(m ? 'ct/balance-eta-m' : 'ct/balance-eta', { n: num(S.credits) }))}</span></div>`;
@@ -600,13 +617,23 @@
   const realDir = (tag) => (REAL_DIRS.includes(tag) ? tag : 'classic');
   const realSrc = (o, dir = 'classic') => `assets/ct-real/${dir}/${o}.webp`;
   document.addEventListener('error', (e) => {
-    const n = e.target; if (!n || n.tagName !== 'IMG' || !n.dataset || !n.dataset.ctFb) return;
+    const n = e.target; if (!n || n.tagName !== 'IMG') return;
+    if (n.closest && n.closest('.ctl')) { n.style.visibility = 'hidden'; return; } // 实时模块的素材缺失（单文件离线打开其他风格）→ 只留空位，不显示破图
+    if (!n.dataset || !n.dataset.ctFb) return;
     const k = 'ct-real/classic/' + n.dataset.ctFb + '.webp'; delete n.dataset.ctFb;
     n.src = (window.A_ && window.A_[k]) || 'assets/' + k;
   }, true);
-  function realPage(d, z, alt, tag) {
-    const dir = realDir(tag);
-    const im = (o, w) => { const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw; const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`; };
+  // 11-30 v5：有实时模块（js/ct-modules.js，40 个布局 × 5 个风格的网页组件）就按当前 11 个色值现场渲染——改哪个色就变哪里；
+  // 某个布局没有组件时才退回上面的模块图。自定义 = 经典蓝白的组件 + 自定义的色值。cols = 生成时的色值快照（结果里存的），没有就用当前色值
+  const liveOk = (dir, o) => !!(window.CT_MODS && window.CT_MODS.has(dir, o));
+  function realPage(d, z, alt, tag, cols) {
+    const dir = realDir(tag), ctag = PAL[tag] ? tag : 'classic';
+    const live = liveOk(dir, 'T1');
+    const im = (o, w) => {
+      const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw;
+      if (live && liveOk(dir, o)) return window.CT_MODS.mod(dir, o, ih, ww !== iw ? ww / iw : 0);
+      const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`;
+    };
     const vis = d.blocks.filter((b) => !b.hid && REAL[b.o]);
     let body = '';
     for (let k = 0; k < vis.length; k++) {
@@ -622,13 +649,15 @@
     }
     const f = d.fixed, bnH = REAL[f.bottomnav.o] ? REAL[f.bottomnav.o][1] : 0;
     const fl = f.float.hid || !REAL[f.float.o] ? '' : `<div class="ct-real-fl" style="bottom:${bnH + 24}px">${im(f.float.o)}</div>`;
-    return `<div class="ct-real" role="img" aria-label="${esc(alt)}" style="zoom:${z};background:${PAL[dir][CKEYS.indexOf('bg_1')]}">${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
+    const col = (k) => (cols && normHex(cols[k])) || colOf(ctag, k);
+    const st = live ? `${window.CT_MODS.vars(dir, col)};background:${col('bg_1')}` : `background:${PAL[dir][CKEYS.indexOf('bg_1')]}`;
+    return `<div class="ct-real${live ? ` ctl ctl-${dir}` : ''}" role="img" aria-label="${esc(alt)}" style="zoom:${z};${st}">${live ? window.CT_MODS.css(dir) : ''}${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
   }
   const INCL = [['file-image-fill', 'ct/res-i-slices', 128], ['paint-brush-fill', 'ct/res-i-colors', 68], ['folder-fill', 'ct/res-i-comps', 42]];
   function resultView() {
     const r = C.res, m = mob(), rs = r.cs || STYLE_OF[r.x];
     const z = m ? (window.innerWidth - 34) / 750 : 0.5;
-    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }), r.tag);
+    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }), r.tag, r.cols);
     const wf = `<div class="wf-page" style="zoom:${z}">${pageHtml(r.doc || C.doc, { tags: true })}</div>`;
     const pill = `<span class="pill-tag ct-rpill">${esc(t('ct/res-style', { s: tagName(r.tag) }))}</span>`;
     const sw = `<button class="btn btn-secondary btn-sm ct-swbtn" data-act="ctSwitch">${ic('paint-brush-fill', 'ic-16')}${esc(t('ct/switch-style'))}</button>`;
@@ -637,20 +666,20 @@
         <div class="ct-res-m" data-sk="ct-resm"><div class="seg ct-rseg">${[['ai', 'ct/res-tab-ai'], ['wf', 'ct/res-tab-wf']].map(([v, k]) => `<button class="seg-opt ${C.rtab === v ? 'is-on' : ''}" data-act="ctRTab" data-arg="${v}">${esc(t(k))}</button>`).join('')}</div>
         <div class="ct-rframe ${C.rtab === 'ai' ? 'is-img' : ''}" data-sk="ct-rframe-${C.rtab}">${C.rtab === 'ai' ? img : wf}</div>
         <div class="ct-rinfo caption muted">${resDot(r.tag, rs)}<span class="grow">${esc(tagName(r.tag))} · ${esc(t('ct/pts', { n: r.cost }))} · ${esc(t('ct/secs', { n: r.sec }))}</span><button class="ct-link" data-act="ctRegenGo">${ic('magic-wand', 'ic-16')}${esc(t('ct/regen-n', { n: COST }))}</button></div></div>
-        <div class="ct-rbar"><button class="btn btn-secondary" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit-m'))}</button><button class="btn btn-primary" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></div></div>${layers()}`;
+        <div class="ct-rbar"><button class="btn btn-secondary${editAttr()}" data-act="ctAdopt">${editIc()}${esc(t('ct/res-edit-m'))}</button><button class="btn btn-primary" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></div></div>${layers()}`;
     }
     const info = [['ct/i-style', `${resDot(r.tag, rs)}<b>${esc(tagName(r.tag))}</b>`], ['ct/i-cost', `<b>${esc(t('ct/pts', { n: r.cost }))}</b>`], ['ct/i-time', `<b>${esc(t('ct/secs', { n: r.sec }))}</b>`]];
     const incl = `<div class="ct-incl"><span class="caption muted">${esc(t('ct/res-incl'))}</span>${INCL.map(([i, k, n]) => `<span class="ct-incl-i">${ic(i, 'ic-16')}${esc(t(k, { n }))}</span>`).join('')}</div>`;
     return `<div class="ct ct-res"><header class="ct-top"><button class="ibtn ibtn-sm" data-act="ctResBack" title="${esc(t('ct/back-wf'))}" aria-label="${esc(t('ct/back-wf'))}">${ic('caret-left')}</button><b class="ct-name">${esc(t('ct/res-title'))}</b>${pill}${sw}<span class="spacer"></span>
-        <button class="btn btn-secondary btn-sm" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit'))}</button><button class="btn btn-primary btn-sm" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></header>
+        <button class="btn btn-secondary btn-sm${editAttr()}" data-act="ctAdopt">${editIc()}${esc(t('ct/res-edit'))}</button><button class="btn btn-primary btn-sm" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></header>
       <div class="ct-res-body" data-sk="ct-resbody">
         <section class="ct-rcol"><div class="ct-rh"><b>${esc(t('ct/res-wf'))}</b><span class="caption faint">${esc(t('ct/res-wf-sub'))}</span></div><div class="ct-rframe" data-sk="ct-rwf">${wf}</div></section>
         <div class="ct-rarrow">${ic('arrow-right')}</div>
         <section class="ct-rcol"><div class="ct-rh"><b>${esc(t('ct/res-ai', { s: tagName(r.tag) }))}</b><span class="caption faint">${esc(t('ct/res-ai-sub'))}</span></div><div class="ct-rframe is-img is-on" data-sk="ct-rimg">${img}</div></section>
         <aside class="ct-rcard"><h3>${esc(t('ct/res-done'))}</h3>${info.map(([k, v]) => `<div class="ct-rrow"><span class="muted">${esc(t(k))}</span><span class="ct-rv">${v}</span></div>`).join('')}
           <hr class="ct-cmp-hr">${incl}
-          <button class="btn btn-primary btn-block" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button><button class="btn btn-secondary btn-block" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit'))}</button><button class="btn btn-outline btn-block" data-act="ctRegenGo">${ic('magic-wand', 'ic-16')}${esc(t('ct/regen-n', { n: COST }))}</button>
-          <p class="caption faint">${esc(t('ct/res-hint'))}</p></aside></div></div>${layers()}`;
+          <button class="btn btn-primary btn-block" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button><button class="btn btn-secondary btn-block${editAttr()}" data-act="ctAdopt">${editIc()}${esc(t('ct/res-edit'))}</button><button class="btn btn-outline btn-block" data-act="ctRegenGo">${ic('magic-wand', 'ic-16')}${esc(t('ct/regen-n', { n: COST }))}</button>
+          <p class="caption faint">${esc(t(editLocked() ? 'ct/res-hint-lk' : 'ct/res-hint'))}</p></aside></div></div>${layers()}`;
   }
   window.VIEWS.custom = function () {
     if (!C.doc) { C.doc = fromStart('blank'); C.picker = true; C.pickSeen = false; C.pick = 'A'; }
@@ -982,18 +1011,35 @@
     const comp = !!(e && e.isComposing); // 输入法拼写中：不截字，拼写结束（compositionend）再处理
     let sty = stylePart(v);
     if (!comp && sty.length > PMAX) sty = sty.slice(0, PMAX);
-    const d = ctxDoc(), h = mpSecHead(), k = v.indexOf(h);
-    if (k >= 0 && d) {
-      const lines = v.slice(k + h.length).split('\n');
-      mpBlocks(d).forEach((b) => {
-        const pre = mpPre(b), ln = lines.find((x) => x.startsWith(pre)); if (ln == null) return;
-        const body = ln.slice(pre.length).slice(0, MPMAX); if (body === mpBody(b)) return;
-        const full = mpHead(b.o) + body;
+    const d = ctxDoc();
+    if (d) {
+      const lines = v.split('\n');
+      mpTitles(d).forEach(({ b, title }) => {
+        const k = lines.indexOf(title); if (k < 0) return;
+        const seg = []; for (let j = k + 1; j < lines.length && lines[j].trim() !== '' && !isHead(lines[j]); j++) seg.push(lines[j]);
+        const body = seg.join('\n').slice(0, MPMAX); if (body === mpBody(b)) return;
+        const full = mpSplit(mpOf(b), b.m)[0] + body;
         if (full === mpDef(b.o)) delete b.pr; else b.pr = full;
       });
     }
     C.prompt = sty; C.auto = !!C.tag && sty === defPrompt(C.tag);
     cmpSync();
+    return false;
+  };
+  // 复制整段提示词（Figma AIF/PromptFooter「复制」）：剪贴板不可用时退回 execCommand，再不行就选中文字让业主自己复制
+  // 蓝色复制按钮（Figma AIF/CopyBtn 66273:8156）：提示词框右上角 / 左栏模块提示词框标题行右侧
+  function copyBtn(act, cls = '') { return `<button class="ct-copy ${cls}" data-act="${act}" title="${esc(t('ct/copy'))}">${ic('copy', 'ic-16')}<span>${esc(t('ct/copy'))}</span></button>`; }
+  A.ctCopyMp = () => { const b = openB(); return b ? copyText(mpOf(b), document.getElementById('ct-mp'), 'ct/copied-mp') : false; };
+  A.ctCopy = () => { const ta = document.getElementById('ct-prompt'); return copyText(ta ? ta.value : fullPrompt(), ta, 'ct/copied'); };
+  function copyText(tx, ta, msg) {
+    const ok = () => window.toast(t(msg));
+    const fallback = () => {
+      let done = false;
+      try { const x = document.createElement('textarea'); x.value = tx; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(x); x.select(); done = document.execCommand('copy'); x.remove(); } catch (e) { done = false; }
+      if (done) { ok(); return; }
+      window.toast(t('ct/copy-fail'), { info: true }); if (ta) { ta.focus(); ta.select(); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(tx).then(ok, fallback); else fallback();
     return false;
   };
   document.addEventListener('focusout', (e) => { const el = e.target; if (S.route !== 'custom' || !el) return; if (el.id === 'ct-prompt' && el.value !== fullPrompt()) { el.value = fullPrompt(); hlSync(); } if (el.id === 'ct-mp') mpEditId = null; });
@@ -1021,13 +1067,14 @@
   function hlSync() {
     const ta = document.getElementById('ct-prompt'), mr = document.querySelector('[data-ct-hl]');
     if (!ta || !mr) return;
-    const d = ctxDoc(), b = hl && d && mpBlocks(d).find((x) => x.id === hl.id);
-    const v = ta.value, line = b ? mpPre(b) + mpBody(b) : '', i = line ? v.indexOf(line) : -1;
+    // 高亮：刚改的那段（约 2 秒）；平时 = 左栏 / 画布当前选中的模块那段（Figma 选中模块段淡蓝底）
+    const d = ctxDoc(), id = hl ? hl.id : C.stage === 'edit' && (C.open || C.sel), e = id && d && mpTitles(d).find((x) => x.b.id === id);
+    const v = ta.value, line = e ? e.title + '\n' + mpBody(e.b) : '', i = line ? v.indexOf(line) : -1;
     mr.style.width = ta.clientWidth + 'px';
     if (i < 0) { mr.textContent = ''; return; }
     mr.innerHTML = esc(v.slice(0, i)) + '<mark>' + esc(line) + '</mark>' + esc(v.slice(i + line.length)) + '\n';
     const mk = mr.querySelector('mark');
-    if (hl.scroll && mk) { hl.scroll = false; const top = mk.offsetTop, bot = top + mk.offsetHeight; if (top < ta.scrollTop || bot > ta.scrollTop + ta.clientHeight) ta.scrollTop = Math.max(0, top - ta.clientHeight / 3); }
+    if (hl && hl.scroll && mk) { hl.scroll = false; const top = mk.offsetTop, bot = top + mk.offsetHeight; if (top < ta.scrollTop || bot > ta.scrollTop + ta.clientHeight) ta.scrollTop = Math.max(0, top - ta.clientHeight / 3); }
     mr.scrollTop = ta.scrollTop;
   }
   document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'ct-prompt') { const mr = document.querySelector('[data-ct-hl]'); if (mr) mr.scrollTop = e.target.scrollTop; } }, true);
@@ -1105,7 +1152,7 @@
       C.gen.p = Math.min(1, (Date.now() - C.gen.t0) / GEN_MS);
       if (C.gen.p >= 1) {
         const { mr, cs } = pick();
-        const r = { x: mr.x, pct: mr.pct, tag, cs, prompt: req.prompt, sp: req.stylePrompt, cost: COST, sec: Math.max(1, Math.round((Date.now() - C.gen.t0) / 1000)), doc, at: Date.now() };
+        const r = { x: mr.x, pct: mr.pct, tag, cs, cols: req.colors || null, prompt: req.prompt, sp: req.stylePrompt, cost: COST, sec: Math.max(1, Math.round((Date.now() - C.gen.t0) / 1000)), doc, at: Date.now() };
         C.res = Object.assign({ req }, r);
         C.last = r; // 存本地的不带请求（规范包全文），请求看 CT.lastRequest
         C.gen = null; C.stage = 'result'; C.rtab = 'ai';
@@ -1131,6 +1178,7 @@
   A.ctResBack = () => { C.stage = 'edit'; C.sel = null; C.open = null; C.dlg = null; };
   A.ctRTab = (v) => { C.rtab = v; };
   A.ctAdopt = () => {
+    if (editLocked()) { const m = t('level/coming-soon'); S.toasts = S.toasts.filter((x) => x.msg !== m); window.toast(m, { info: true }); return false; }
     const r = C.res; if (!r) return false;
     const cs = r.cs || STYLE_OF[r.x], pal = { green: 'green', gold: 'gold', night: 'green', blue: 'blue', classic: 'blue' }[cs];
     const classic = r.tag === 'classic' || r.tag === 'custom'; // 经典蓝白 = 综合版1 真实模板，直接用编辑器里的「综合版1」（不挂成品切片）
