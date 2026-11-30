@@ -78,23 +78,35 @@
   // 标签 → 演示结果的配色版本：白金 = 香槟金版（B 原稿配色）、巴西绿 = 墨绿金版（A）、暗夜绿 = C、清爽蓝 = D；
   // 不选标签只写提示词（tag = null）→ 匹配到的版式用自己的原稿配色（resKey(x, null) = x）
   // 11-29 简化 v2：5 个设计风格（顺序同 Figma AIF/StyleTile 66199:27762）；经典蓝白 = 综合版1 自己的风格，结果固定用 result-classic.jpg
-  const TAGS = { 'brazil-green': 'green', platinum: 'gold', 'night-green': 'night', 'fresh-blue': 'blue', classic: 'classic' };
+  const TAGS = { 'brazil-green': 'green', platinum: 'gold', 'night-green': 'night', 'fresh-blue': 'blue', classic: 'classic', custom: 'classic' }; // 11-30 v4 自定义（11 个色值自己配）：结果先用经典蓝白的真实模块图
   const TAG_KEYS = Object.keys(TAGS);
   const TAG_OF = { gold: 'platinum', green: 'brazil-green', night: 'night-green', blue: 'fresh-blue', classic: 'classic' };
   const TAG_SW = { platinum: ['#faf2e8', '#b78458'], 'brazil-green': ['#157754', '#d9b66a'], 'night-green': ['#101010', '#1fcb5c'], 'fresh-blue': ['#ebf2fa', '#007eff'], classic: ['#ffffff', '#1677ff'] }; // 色点：16 圆底 + 8 圆点（Figma style/* 变量）
   // 风格卡预览三色：主色 / 底板 / 点缀（Figma style/<风格>/primary · surface · accent）
   const TILE_SW = { 'brazil-green': ['#1e7a52', '#0f1a14', '#d9b45c'], platinum: ['#b5835a', '#fbf3e8', '#8a4a12'], 'night-green': ['#22c55e', '#111111', '#14b8a6'], 'fresh-blue': ['#0a7cff', '#ffffff', '#bcd8ff'], classic: ['#1677ff', '#eef3fb', '#ff8a00'] };
+  // ---------- 11-30 v4 色值（11 个基础色 Key，Figma 30~35）：每个风格一套默认，可改（只存改过的），自定义 = 第 6 张风格卡 ----------
+  const CKEYS = ['primary', 'lead', 'neutral_1', 'neutral_2', 'neutral_3', 'border', 'bg_1', 'bg_2', 'accent_1', 'accent_2', 'accent_3'];
+  const PAL = {
+    classic: ['#1678FF', '#333333', '#666666', '#999999', '#CCCCCC', '#E3E3E3', '#F8F8F8', '#FFFFFF', '#04BE02', '#EA4E3D', '#FFAA09'],
+    'brazil-green': ['#1E7A52', '#FFFFFF', '#C9D6CE', '#8FA398', '#5C6E64', '#24382D', '#0F1A14', '#16251C', '#2FD27A', '#E5484D', '#D9B45C'],
+    platinum: ['#B5835A', '#3A2A1C', '#6B5A4A', '#9C8B7B', '#CBBFB2', '#EADFD2', '#FBF3E8', '#FFFFFF', '#3FA66B', '#D2553F', '#8A4A12'],
+    'night-green': ['#22C55E', '#FFFFFF', '#CCCCCC', '#8A8A8A', '#555555', '#2A2A2A', '#111111', '#1A1A1A', '#14B8A6', '#EF4444', '#F59E0B'],
+    'fresh-blue': ['#0A7CFF', '#1B2B45', '#4E5D78', '#8A97AD', '#C3CCDA', '#DCE6F4', '#EEF4FF', '#FFFFFF', '#12B76A', '#F04438', '#FF9F1C'],
+    custom: ['#7A5CFF', '#1F1A33', '#5E5873', '#9A94AD', '#CFCBDA', '#E6E1F5', '#F6F4FF', '#FFFFFF', '#16C784', '#F2495C', '#FFB020'],
+  };
+  const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+  const normHex = (v) => { const m = HEX_RE.exec(String(v || '').trim()); if (!m) return null; let h = m[1]; if (h.length === 3) h = h.replace(/./g, (c) => c + c); return '#' + h.toUpperCase(); };
   const PMAX = 6000; // 提示词上限（11-29 起默认提示词是整段结构化长文，见 docs/ai-prompts.md「5 套风格提示词」；11-30 v4 整段 = 风格提示词 + 【模块提示词】汇总，放宽到 6000）
   const MPMAX = 300; // 单个模块提示词上限
   const PROMPT_VER = 'ct-style-v2';
   const okTag = (k) => (TAGS[k] ? k : null);
   const tagName = (k) => t(k ? 'ct/tag-' + k : 'ct/tag-none');
   const defPrompt = (k) => (k ? t('ct/prompt-' + k) : '');
-  const tagDot = (k) => { const c = TAG_SW[k] || TAG_SW.platinum; return `<span class="ct-tdot" style="--a:${c[0]};--b:${c[1]}" aria-hidden="true"></span>`; };
+  const tagDot = (k) => { const c = k === 'custom' ? [colOf('custom', 'bg_1'), colOf('custom', 'primary')] : TAG_SW[k] || TAG_SW.platinum; return `<span class="ct-tdot" style="--a:${c[0]};--b:${c[1]}" aria-hidden="true"></span>`; };
   // 结果 / 编辑器里的色点：有标签用标签，没有按结果的配色
   const resDot = (tag, cs) => tagDot(tag || TAG_OF[cs]);
   // 结果整页图：经典蓝白只有一张（不分版式）；其它 = 匹配到的版式 × 配色版本
-  const resImg = (r) => (r.tag === 'classic' ? 'classic' : resKey(r.x, r.cs || STYLE_OF[r.x]));
+  const resImg = (r) => (r.tag === 'classic' || r.tag === 'custom' ? 'classic' : resKey(r.x, r.cs || STYLE_OF[r.x]));
 
   // ---------- 游戏卡片样式 → 可用布局（11-29 简化 v2，Figma N-D1b 66209:79474；对应表 Waydon 11-29 23:47 确认）----------
   // 样式与编辑器「游戏卡片 · 6 样式」同一套（modpanels.js GC_STYLES、文案 game-card/style-name/<序号>）
@@ -157,6 +169,7 @@
   // ---------- 状态 ----------
   const LS = window.LS;
   const saved = LS.get('ct', null) || {};
+  function okCols(v) { const o = {}; if (v && typeof v === 'object') Object.keys(PAL).forEach((k) => { const x = v[k]; if (!x || typeof x !== 'object') return; CKEYS.forEach((c) => { const h = normHex(x[c]); if (h) (o[k] = o[k] || {})[c] = h; }); }); return o; }
   const okDoc = (d) => d && d.fixed && d.fixed.topbar && Array.isArray(d.blocks);
   // 11-30 v4 Banner 只留 B5~B8：旧存档里的 B1（750×340 通栏）→ B5 大尺寸，B2 / B3 / B4（圆角 710 宽）→ B7 通用尺寸
   const BN_MIG = { B1: 'B5', B2: 'B7', B3: 'B7', B4: 'B7' };
@@ -187,13 +200,14 @@
     sel: null, picker: false, pick: 'A', stage: 'edit', gen: null, res: null, past: [], future: [],
     zoom: 55, msheet: null, preview: false, rtab: 'ai', dlg: null, spec: false, open: null, // open：左栏展开选布局的模块 id
     lc: false, rc: false, taH: 0, ref: null, lw: (LS.get('ct.w') || {}).lw || 0, rw: (LS.get('ct.w') || {}).rw || 0, // lw/rw：拖边线调过的左右栏宽度（0 = 默认 264 / 340） // 11-30 v3：lc/rc 左右栏收起；taH 提示词框拖动后的高度（0 = 默认）；ref 参考图 {src, st: 'up'|'read'|'done'}
+    cols: okCols(saved.cols), crec: Array.isArray(saved.crec) ? saved.crec.map(normHex).filter(Boolean).slice(0, 7) : [], cpk: null, // cols：各风格改过的色值 {风格: {key: #HEX}}；crec：最近使用；cpk：打开取色器的 key
   }, migCmp(saved))); // tag：选中的风格标签（null = 不选）；prompt：提示词；auto：提示词是标签默认、没改过（切语言跟着换）
   // 没改过的默认提示词跟着当前语言
   const syncAuto = () => { if (C.auto && C.tag) C.prompt = defPrompt(C.tag); };
   const edited = () => C.prompt.trim() !== '' && C.prompt !== defPrompt(C.tag); // 有字且和当前标签默认不同（没标签时有字就算）
   // 整段提示词 = 风格提示词（C.prompt，标签默认 / 业主写的）+ 【模块提示词】（按画布实时汇总，见 mpSection）
   const ctxDoc = () => (C.stage === 'result' && C.res && C.res.doc ? C.res.doc : C.doc);
-  const joinPrompt = (sty, d) => { const st = (sty || '').replace(/\s+$/, ''); return (st ? st + '\n' : '') + mpSection(d || ctxDoc()); };
+  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return (st ? st + '\n' : '') + mpSection(d || ctxDoc()) + (PAL[tag] ? '\n' + colLine(tag) : ''); };
   const fullPrompt = (d) => joinPrompt(C.prompt, d);
   // 去掉整段里的【模块提示词】（及之后），只留风格部分（旧结果存的是整段）
   const SEC_HEADS = () => (window.I18N['ct/mp-sec'] || []).concat(window.I18N['ct/col-sec'] || []);
@@ -202,11 +216,16 @@
     SEC_HEADS().forEach((h) => { const k = v.indexOf(h); if (k >= 0 && (i < 0 || k < i)) i = k; });
     return (i < 0 ? v : v.slice(0, i)).replace(/\s+$/, '');
   }
+  const colOf = (tag, k) => ((C.cols[tag] || {})[k]) || PAL[tag][CKEYS.indexOf(k)];
+  const colsOf = (tag) => { const o = {}; CKEYS.forEach((k) => { o[k] = colOf(tag, k); }); return o; };
+  const colEdited = (tag) => !!(C.cols[tag] && Object.keys(C.cols[tag]).length);
+  function setCol(tag, k, hex) { const c = (C.cols[tag] = C.cols[tag] || {}); if (hex === PAL[tag][CKEYS.indexOf(k)]) delete c[k]; else c[k] = hex; if (!Object.keys(c).length) delete C.cols[tag]; }
+  const colLine = (tag) => t('ct/col-sec') + CKEYS.map((k) => `${k} ${colOf(tag, k)}`).join(' · ');
   const canGo = () => (!!C.tag || C.prompt.trim() !== '') && fullPrompt().length <= PMAX;
   let savedSnap = '';
   window.AFTER_RENDER.push(() => {
     if (!C.doc) return;
-    const s = JSON.stringify({ doc: C.doc, tag: C.tag, prompt: C.prompt, auto: C.auto, last: C.last });
+    const s = JSON.stringify({ doc: C.doc, tag: C.tag, prompt: C.prompt, auto: C.auto, last: C.last, cols: C.cols, crec: C.crec });
     if (s !== savedSnap) { savedSnap = s; LS.set('ct', JSON.parse(s)); }
   });
   const mob = () => window.innerWidth < 840;
@@ -402,9 +421,27 @@
   // ---------- 右栏：AI 生成整页（11-29 简化 v2，Figma N-D1 / N-D2 66203:28512：设计风格 5 张卡 + 提示词 + 右下生成按钮）----------
   // 同一套风格卡 / 提示词也用在：手机「AI 生成」抽屉（N-M3）、结果页「切换风格」大弹窗（N-D4b 66210:47256 / N-M5b 66210:47514）
   function styleTiles(cls = '') {
-    return `<div class="ct-stiles ${cls}" role="radiogroup" aria-label="${esc(t('ct/style-title'))}" ${cls === 'is-row' ? 'data-sk="ct-stiles"' : ''}>${TAG_KEYS.map((k) => { const on = C.tag === k, c = TILE_SW[k]; return `<button class="ct-stile ${on ? 'is-on' : ''}" data-act="ctTag" data-arg="${k}" role="radio" aria-checked="${on}"><span class="ct-stile-pv" aria-hidden="true"><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><b class="ellipsis">${esc(tagName(k))}</b><small class="ellipsis">${esc(t('ct/style-sub-' + k))}</small></button>`; }).join('')}</div>`;
+    return `<div class="ct-stiles ${cls}" role="radiogroup" aria-label="${esc(t('ct/style-title'))}" ${cls === 'is-row' ? 'data-sk="ct-stiles"' : ''}>${TAG_KEYS.map((k) => { const on = C.tag === k, c = k === 'custom' ? ['primary', 'lead', 'accent_3'].map((x) => colOf('custom', x)) : TILE_SW[k]; return `<button class="ct-stile ${on ? 'is-on' : ''}" data-act="ctTag" data-arg="${k}" role="radio" aria-checked="${on}"><span class="ct-stile-pv" aria-hidden="true" ${k === 'custom' ? 'data-ct-cpv' : ''}><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><b class="ellipsis">${esc(tagName(k))}</b><small class="ellipsis">${esc(t('ct/style-sub-' + k))}</small></button>`; }).join('')}</div>`;
   }
-  const styleSec = (cls) => `<div class="ct-sec ct-ssec"><div class="ct-lab">${esc(t('ct/style-title'))}</div><p class="caption faint ct-shint">${esc(t('ct/style-hint'))}</p>${styleTiles(cls)}</div>`;
+  const styleSec = (cls) => `<div class="ct-sec ct-ssec"><div class="ct-lab">${esc(t('ct/style-title'))}</div><p class="caption faint ct-shint">${esc(t('ct/style-hint'))}</p>${styleTiles(cls)}</div>${colSec()}`;
+  // 色值区（Figma 30 电脑一行一个：色块 + key + 中文名 + 色值框；手机 34 两列）：点色块 / 色值框在该行下方弹取色器
+  function colSec() {
+    const tg = C.tag; if (!PAL[tg]) return '';
+    const m = mob();
+    const rows = CKEYS.map((k) => { const v = colOf(tg, k), on = C.cpk === k; return `<div class="ct-colrow ${on ? 'is-on' : ''}" data-ct-col="${k}"><button class="ct-csw" data-act="ctColPick" data-arg="${k}" style="background:${v}" aria-label="${esc(t('ct/ck-' + k))} ${v}" aria-expanded="${on}"></button><span class="ct-cnames"><code>${k}</code><span>${esc(t('ct/ck-' + k))}</span></span><input class="ct-chex" data-input="ctHex_${k}" data-ct-hex="${k}" data-act="ctColPick" data-arg="${k}|in" value="${v}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${esc(t('ct/ck-' + k))}">${on && !m ? pickerHtml(v) : ''}</div>${on && m ? pickerHtml(v) : ''}`; }).join('');
+    const hint = tg === 'custom' ? t('ct/col-hint-custom') : t('ct/col-hint', { s: tagName(tg) });
+    return `<div class="ct-sec ct-colsec"><div class="ct-colh"><span class="ct-lab">${esc(t('ct/col-title'))}</span><span class="grow"></span><button class="ct-link ct-colreset" data-act="ctColReset" data-ct-colreset ${colEdited(tg) ? '' : 'hidden'}>${esc(t('ct/col-reset'))}</button></div><p class="caption faint ct-shint">${esc(hint)}</p><div class="ct-cols ${m ? 'is-m' : ''}" data-ct-cols>${rows}</div></div>`;
+  }
+  // 取色器（不用库）：饱和度 / 亮度方块 + 色相条 + 色值框 + 最近使用
+  let pk = { h: 0, s: 0, v: 0 };
+  function hex2hsv(hex) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = Math.round(h * 60); if (h < 0) h += 360; return { h, s: mx ? d / mx : 0, v: mx }; }
+  function hsv2hex({ h, s, v }) { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+  function pickerHtml(v) {
+    const p = hex2hsv(v); if (hsv2hex(pk) !== v) pk = p;
+    const rec = C.crec.length ? `<div class="ct-cpk-rec"><span class="caption faint">${esc(t('ct/col-recent'))}</span><div>${C.crec.map((c) => `<button data-act="ctPkRec" data-arg="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div></div>` : '';
+    return `<div class="ct-cpk" data-ct-cpk role="dialog" aria-label="${esc(t('ct/col-title'))}"><div class="ct-cpk-sv" data-ct-sv style="background-color:hsl(${pk.h},100%,50%)"><i style="left:${pk.s * 100}%;top:${(1 - pk.v) * 100}%"></i></div><div class="ct-cpk-hue" data-ct-hue><i style="left:${(pk.h / 360) * 100}%"></i></div>
+      <div class="ct-cpk-row"><span class="ct-cpk-pv" style="background:${v}"></span><input class="ct-chex ct-cpk-hex" data-input="ctPkHex" data-ct-hex="${C.cpk}" value="${v}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX"></div>${rec}</div>`;
+  }
   // 参考图卡（Figma AIF/RefCard 66223:55850）：已上传 → 点「按当前结构生成提示词 · 5 点」→ 读取中 → 已生成（绿勾）；缩图右上角 × 移除
   function refCard() {
     const r = C.ref; if (!r) return '';
@@ -765,6 +802,7 @@
   const dropSwap = () => { if (swapT) window.toastDrop(swapT); swapT = null; };
   A.ctTag = (k, el, e) => {
     if (!TAGS[k]) return false;
+    C.cpk = null;
     syncAuto();
     if (C.tag === k) { if ((e && e.detail > 1) || Date.now() - tagAt < 500) return false; C.tag = null; C.auto = false; return; }
     const prev = { tag: C.tag, prompt: C.prompt, auto: C.auto }, swap = edited();
@@ -773,6 +811,75 @@
     dropSwap(); // 同一时间只留最近一次换标签的撤销
     swapT = window.toast(t('ct/tag-swapped', { s: tagName(k) }), { ms: 5000, hold: () => S.route !== 'custom' || C.stage === 'gen' || C.stage === 'result' && C.dlg !== 'cmp', action: () => { swapT = null; Object.assign(C, prev); syncAuto(); if (S.route === 'custom') window.render(); }, actionLabel: t('ed/undo') });
   };
+  // ---------- 11-30 v4 色值 / 取色器 ----------
+  // 点色块：开 / 关该行取色器；点色值框：打开（已开着就保持）
+  A.ctColPick = (arg) => { const [k, src] = String(arg).split('|'); if (!CKEYS.includes(k) || !PAL[C.tag]) return false; if (C.cpk === k && src === 'in') return false; C.cpk = C.cpk === k && src !== 'in' ? null : k; if (C.cpk) { pk = hex2hsv(colOf(C.tag, k)); cpkScroll = true; } };
+  let cpkScroll = false; // 刚打开的取色器滚进可视范围（右栏底部被生成按钮区挡住时）
+  window.AFTER_RENDER.push(() => { if (!cpkScroll) return; cpkScroll = false; const b = document.querySelector('[data-ct-cpk]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); });
+  A.ctColReset = () => { if (!colEdited(C.tag)) return false; delete C.cols[C.tag]; if (C.cpk) pk = hex2hsv(colOf(C.tag, C.cpk)); };
+  A.ctPkRec = (c) => { const h = normHex(c); if (!h || !C.cpk) return false; setCol(C.tag, C.cpk, h); pk = hex2hsv(h); };
+  const pushRec = (h) => { if (!h) return; C.crec = [h].concat(C.crec.filter((x) => x !== h)).slice(0, 7); };
+  // 改色值不整页重渲染：只更新色块、色值框（正在输入的那个不动）、取色器、自定义风格卡、恢复默认、右栏整段
+  function colPatch() {
+    const tg = C.tag; if (!PAL[tg]) return;
+    const ae = document.activeElement;
+    CKEYS.forEach((k) => {
+      const v = colOf(tg, k), row = document.querySelector(`[data-ct-col="${k}"]`); if (!row) return;
+      const sw = row.querySelector('.ct-csw'); if (sw) sw.style.background = v;
+      row.querySelectorAll('[data-ct-hex]').forEach((inp) => { if (inp !== ae) { inp.value = v; inp.classList.remove('is-err'); } });
+    });
+    const box = document.querySelector('[data-ct-cpk]');
+    if (box && C.cpk) {
+      const v = colOf(tg, C.cpk);
+      box.querySelector('[data-ct-sv]').style.backgroundColor = `hsl(${pk.h},100%,50%)`;
+      const sh = box.querySelector('[data-ct-sv] i'); sh.style.left = pk.s * 100 + '%'; sh.style.top = (1 - pk.v) * 100 + '%';
+      box.querySelector('[data-ct-hue] i').style.left = (pk.h / 360) * 100 + '%';
+      box.querySelector('.ct-cpk-pv').style.background = v;
+    }
+    if (tg === 'custom') document.querySelectorAll('[data-ct-cpv] i').forEach((n, i) => { n.style.background = colOf('custom', ['primary', 'lead', 'accent_3'][i]); });
+    const r = document.querySelector('[data-ct-colreset]'); if (r) r.hidden = !colEdited(tg);
+    syncFull();
+  }
+  // 色值框输入：合法（#RGB / #RRGGBB，可不带 #）立即生效；不合法标红不保存，离开输入框恢复成当前色值
+  function hexIn(k, v, el) {
+    const h = normHex(v);
+    el.classList.toggle('is-err', !h && v.trim() !== '');
+    el.title = h || v.trim() === '' ? '' : t('ct/col-bad');
+    if (!h || !PAL[C.tag]) return false;
+    setCol(C.tag, k, h); if (C.cpk === k) pk = hex2hsv(h);
+    colPatch();
+    return false;
+  }
+  CKEYS.forEach((k) => { I['ctHex_' + k] = (v, el) => hexIn(k, v, el); });
+  I.ctPkHex = (v, el) => (C.cpk ? hexIn(C.cpk, v, el) : false);
+  document.addEventListener('focusout', (e) => {
+    const el = e.target; if (S.route !== 'custom' || !el || !el.dataset || !el.dataset.ctHex || !PAL[C.tag]) return;
+    const v = colOf(C.tag, el.dataset.ctHex);
+    if (normHex(el.value) === v && el.value !== v) el.value = v; // 补全 #、大写
+    if (!normHex(el.value)) { el.value = v; el.classList.remove('is-err'); el.title = ''; }
+    if (colEdited(C.tag) && C.cols[C.tag][el.dataset.ctHex]) pushRec(v);
+  });
+  // 取色器拖动：方块（饱和度 × 亮度）/ 色相条；拖的时候只打补丁，松手记入最近使用并重渲染
+  document.addEventListener('pointerdown', (e) => {
+    const sv = e.target.closest && e.target.closest('[data-ct-sv]'), hue = !sv && e.target.closest && e.target.closest('[data-ct-hue]');
+    if (!sv && !hue || !C.cpk || !PAL[C.tag]) return;
+    e.preventDefault();
+    const el = sv || hue, k = C.cpk;
+    const at = (ev) => {
+      const r = el.getBoundingClientRect(), x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
+      if (sv) { pk.s = x; pk.v = 1 - y; } else pk.h = Math.round(x * 360) % 360;
+      setCol(C.tag, k, hsv2hex(pk)); colPatch();
+    };
+    at(e);
+    const up = () => { document.removeEventListener('pointermove', at); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); pushRec(colOf(C.tag, k)); window.render(); };
+    document.addEventListener('pointermove', at); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  });
+  // 点取色器 / 色值行以外的地方：收起取色器
+  document.addEventListener('click', (e) => {
+    if (S.route !== 'custom' || !C.cpk || !e.target.closest) return;
+    if (e.target.closest('[data-ct-cpk]') || e.target.closest('.ct-csw') || e.target.closest('.ct-chex')) return;
+    C.cpk = null; if (!e.target.closest('[data-act]')) window.render();
+  }, true);
   A.ctRestore = () => { if (!C.tag) return false; C.prompt = defPrompt(C.tag); C.auto = true; };
   // ---------- 11-30 v3：侧栏收起 / 参考图生成提示词 ----------
   A.ctColl = (side) => { if (side === 'l') C.lc = !C.lc; else if (side === 'r') C.rc = !C.rc; else return false; C.open = C.lc ? null : C.open; };
@@ -936,7 +1043,8 @@
       styleTag: C.tag, stylePromptVersion: PROMPT_VER, promptEdited: !blank && C.prompt !== defPrompt(C.tag),
       // 整段 = 风格提示词 + 【模块提示词】（11-30 v4）；标签选中、风格文字清空（或只有空格）→ 风格部分用标签默认
       stylePrompt: sty,
-      prompt: joinPrompt(sty, d).slice(0, PMAX),
+      prompt: joinPrompt(sty, d).slice(0, PMAX), // 含【模块提示词】和【色值】
+      colors: PAL[C.tag] ? colsOf(C.tag) : null, colorsEdited: PAL[C.tag] ? colEdited(C.tag) : false,
       modulePrompts: mpBlocks(d).map((b) => ({ id: b.id, module: b.m, option: b.o, prompt: mpOf(b), edited: typeof b.pr === 'string' })),
       specPack: { version: sp.version, source: 'figma:' + src.figmaFile + '/' + src.node, inline: sp },
       outputs: { // 由排版 + 规范包算出来，业主不选
@@ -992,7 +1100,7 @@
   A.ctAdopt = () => {
     const r = C.res; if (!r) return false;
     const cs = r.cs || STYLE_OF[r.x], pal = { green: 'green', gold: 'gold', night: 'green', blue: 'blue', classic: 'blue' }[cs];
-    const classic = r.tag === 'classic'; // 经典蓝白 = 综合版1 真实模板，直接用编辑器里的「综合版1」（不挂成品切片）
+    const classic = r.tag === 'classic' || r.tag === 'custom'; // 经典蓝白 = 综合版1 真实模板，直接用编辑器里的「综合版1」（不挂成品切片）
     const base = t('ct/proj-name', { x: r.x });
     const P = Array.isArray(window.PROJECTS) ? window.PROJECTS : [];
     let name = base, i = 2;
@@ -1014,7 +1122,7 @@
   // Esc：关掉本页弹层（core 的 Esc 只管 S.*）；顺序：规范包 → 生成弹窗 → …
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || S.route !== 'custom' || S.dialog || S.sheet) return;
-    if (C.spec) C.spec = false; else if (C.picker) C.picker = false; else if (C.dlg) C.dlg = null; else if (C.msheet) C.msheet = null; else if (C.preview) C.preview = false; else if (C.open) C.open = null; else if (C.sel) C.sel = null; else return;
+    if (C.cpk) C.cpk = null; else if (C.spec) C.spec = false; else if (C.picker) C.picker = false; else if (C.dlg) C.dlg = null; else if (C.msheet) C.msheet = null; else if (C.preview) C.preview = false; else if (C.open) C.open = null; else if (C.sel) C.sel = null; else return;
     window.render();
   });
 
