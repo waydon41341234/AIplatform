@@ -77,7 +77,7 @@
   // ---------- 风格标签（11-28 简化版，Figma 组件 AIF/StyleTag 66109:81570；默认提示词见 docs/ai-prompts.md）----------
   // 标签 → 演示结果的配色版本：白金 = 香槟金版（B 原稿配色）、巴西绿 = 墨绿金版（A）、暗夜绿 = C、清爽蓝 = D；
   // 不选标签只写提示词（tag = null）→ 匹配到的版式用自己的原稿配色（resKey(x, null) = x）
-  // 11-29 简化 v2：5 个设计风格（顺序同 Figma AIF/StyleTile 66199:27762）；经典蓝白 = 综合版1 自己的风格，结果固定用 result-classic.jpg
+  // 11-29 简化 v2：5 个设计风格（顺序同 Figma AIF/StyleTile 66199:27762）；经典蓝白 = 综合版1 自己的风格；11-30 v4 起结果页一律用真实模块图拼整页（realPage）
   const TAGS = { 'brazil-green': 'green', platinum: 'gold', 'night-green': 'night', 'fresh-blue': 'blue', classic: 'classic', custom: 'classic' }; // 11-30 v4 自定义（11 个色值自己配）：结果先用经典蓝白的真实模块图
   const TAG_KEYS = Object.keys(TAGS);
   const TAG_OF = { gold: 'platinum', green: 'brazil-green', night: 'night-green', blue: 'fresh-blue', classic: 'classic' };
@@ -105,8 +105,6 @@
   const tagDot = (k) => { const c = k === 'custom' ? [colOf('custom', 'bg_1'), colOf('custom', 'primary')] : TAG_SW[k] || TAG_SW.platinum; return `<span class="ct-tdot" style="--a:${c[0]};--b:${c[1]}" aria-hidden="true"></span>`; };
   // 结果 / 编辑器里的色点：有标签用标签，没有按结果的配色
   const resDot = (tag, cs) => tagDot(tag || TAG_OF[cs]);
-  // 结果整页图：经典蓝白只有一张（不分版式）；其它 = 匹配到的版式 × 配色版本
-  const resImg = (r) => (r.tag === 'classic' || r.tag === 'custom' ? 'classic' : resKey(r.x, r.cs || STYLE_OF[r.x]));
 
   // ---------- 游戏卡片样式 → 可用布局（11-29 简化 v2，Figma N-D1b 66209:79474；对应表 Waydon 11-29 23:47 确认）----------
   // 样式与编辑器「游戏卡片 · 6 样式」同一套（modpanels.js GC_STYLES、文案 game-card/style-name/<序号>）
@@ -592,11 +590,36 @@
       <nav class="ct-mbar2"><button class="btn btn-secondary ${C.msheet === 'lib' ? 'is-on' : ''}" data-act="ctMTool" data-arg="lib" ${gen ? 'disabled' : ''}>${ic('sliders-horizontal', 'ic-20')}<span>${esc(t('ct/m-modules'))}</span></button><button class="btn btn-primary" data-act="ctMTool" data-arg="ai" ${gen ? 'disabled' : ''}>${ic('sparkle-fill', 'ic-20')}<span>${esc(t('ct/m-ai'))}</span></button></nav></div>${layers()}`;
   }
   // 结果页（Figma N-D4 66204:29726 / N-M5 66207:119579）：直接下载 Figma 源文件，或进编辑器扣细节（细节放最后）；顶栏「切换风格」重选风格、改提示词
+  // ---------- 11-30 v4 结果预览 = 真实模块图拼整页（assets/ct-real/classic/<布局>.webp，尺寸见同目录 index.json）----------
+  // 内容模块图自带上下 10px 留白，按画布顺序 0 间距叠成 750 宽整页：顶部栏在最上、底部导航在最下、悬浮层叠在右下角；
+  // G4（94×916 左侧竖向分类栏）放左边，后面紧挨的游戏分区缩到剩下的宽度排在右侧。其他 4 个风格的真实图还没出，先都用经典蓝白这套
+  const REAL = { T1: [750, 90], T2: [750, 90], T3: [750, 90], T4: [750, 90], BN1: [750, 159], BN2: [750, 126], X1: [98, 98], X2: [185, 172], B5: [750, 360], B6: [750, 241], B7: [750, 229], B8: [750, 166], N1: [750, 70], N2: [750, 70], N3: [750, 70], N4: [750, 70], M1: [750, 212], M2: [750, 160], M3: [750, 144], G1: [750, 142], G2: [750, 84], G3: [750, 284], G4: [94, 916], C1a: [750, 598], C1b: [750, 741], C2: [750, 231], C3: [750, 386], C4: [750, 566], C5: [750, 536], C6: [750, 786], P1: [750, 200], J1: [750, 120], J2: [750, 440], S1: [750, 84], R1: [750, 291], D1: [750, 452], D2: [750, 342], F1: [750, 343], F2: [750, 572], F3: [750, 528] };
+  const realSrc = (o) => `assets/ct-real/classic/${o}.webp`;
+  function realPage(d, z, alt) {
+    const im = (o, w) => { const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw; const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o)}" width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`; };
+    const vis = d.blocks.filter((b) => !b.hid && REAL[b.o]);
+    let body = '';
+    for (let k = 0; k < vis.length; k++) {
+      const b = vis[k];
+      if (b.o === 'G4') {
+        let j = k + 1; const right = [];
+        while (j < vis.length && vis[j].m === 'zone') { right.push(vis[j]); j++; }
+        const rw = 750 - REAL.G4[0] - 12; // 竖栏左边留 12
+        body += `<div class="ct-real-g4"><div class="ct-real-rail">${im('G4')}</div><div class="ct-real-g4r" style="width:${rw}px">${right.map((z) => im(z.o, rw)).join('')}</div></div>`;
+        k = j - 1; continue;
+      }
+      body += im(b.o);
+    }
+    const f = d.fixed, bnH = REAL[f.bottomnav.o] ? REAL[f.bottomnav.o][1] : 0;
+    const fl = f.float.hid || !REAL[f.float.o] ? '' : `<div class="ct-real-fl" style="bottom:${bnH + 24}px">${im(f.float.o)}</div>`;
+    return `<div class="ct-real" role="img" aria-label="${esc(alt)}" style="zoom:${z}">${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
+  }
   const INCL = [['file-image-fill', 'ct/res-i-slices', 128], ['paint-brush-fill', 'ct/res-i-colors', 68], ['folder-fill', 'ct/res-i-comps', 42]];
   function resultView() {
     const r = C.res, m = mob(), rs = r.cs || STYLE_OF[r.x];
-    const img = `<img src="assets/custom-tpl/result-${resImg(r)}.jpg" alt="${esc(t('ct/res-ai', { s: tagName(r.tag) }))}">`;
-    const wf = `<div class="wf-page" style="zoom:${m ? (window.innerWidth - 34) / 750 : 0.5}">${pageHtml(r.doc || C.doc, { tags: true })}</div>`;
+    const z = m ? (window.innerWidth - 34) / 750 : 0.5;
+    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }));
+    const wf = `<div class="wf-page" style="zoom:${z}">${pageHtml(r.doc || C.doc, { tags: true })}</div>`;
     const pill = `<span class="pill-tag ct-rpill">${esc(t('ct/res-style', { s: tagName(r.tag) }))}</span>`;
     const sw = `<button class="btn btn-secondary btn-sm ct-swbtn" data-act="ctSwitch">${ic('paint-brush-fill', 'ic-16')}${esc(t('ct/switch-style'))}</button>`;
     if (m) {
@@ -610,7 +633,7 @@
     const incl = `<div class="ct-incl"><span class="caption muted">${esc(t('ct/res-incl'))}</span>${INCL.map(([i, k, n]) => `<span class="ct-incl-i">${ic(i, 'ic-16')}${esc(t(k, { n }))}</span>`).join('')}</div>`;
     return `<div class="ct ct-res"><header class="ct-top"><button class="ibtn ibtn-sm" data-act="ctResBack" title="${esc(t('ct/back-wf'))}" aria-label="${esc(t('ct/back-wf'))}">${ic('caret-left')}</button><b class="ct-name">${esc(t('ct/res-title'))}</b>${pill}${sw}<span class="spacer"></span>
         <button class="btn btn-secondary btn-sm" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit'))}</button><button class="btn btn-primary btn-sm" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></header>
-      <div class="ct-res-body">
+      <div class="ct-res-body" data-sk="ct-resbody">
         <section class="ct-rcol"><div class="ct-rh"><b>${esc(t('ct/res-wf'))}</b><span class="caption faint">${esc(t('ct/res-wf-sub'))}</span></div><div class="ct-rframe" data-sk="ct-rwf">${wf}</div></section>
         <div class="ct-rarrow">${ic('arrow-right')}</div>
         <section class="ct-rcol"><div class="ct-rh"><b>${esc(t('ct/res-ai', { s: tagName(r.tag) }))}</b><span class="caption faint">${esc(t('ct/res-ai-sub'))}</span></div><div class="ct-rframe is-img is-on" data-sk="ct-rimg">${img}</div></section>

@@ -23,6 +23,10 @@ SHRINK = [
     (re.compile(r'^ai-codex/[^/]+/banner\.webp$'), {'width': 640, 'quality': 50}),
     (re.compile(r'^ai-jackpot/\w+\.webp$'), {'width': 480, 'quality': 50}),  # 彩金池 AI 底图 7 张（11-30）702×160 → 480×109，画布显示 351 宽
     (re.compile(r'^ai-codex/[^/]+/(acct|bn|gm|notice)-[\w-]+\.webp$'), {'size': (56, 56), 'quality': 72, 'alpha_quality': 50}),
+    # 11-30 v4：自定义模版结果页真实模块图（750 宽，悬浮层 / G4 竖栏带透明）在结果页显示约 375 CSS px 宽 → 单文件里缩到 80%（600 宽）q50，保留透明
+    (re.compile(r'^ct-real/classic/\w+\.webp$'), {'scale': 0.8, 'quality': 50, 'alpha_quality': 60}),
+    # 编辑器 Banner 素材库 / 默认 Banner（1020×300 等）画布上约 355 CSS px 宽 → 720 宽 q60（腾地方给上面的真实模块图）
+    (re.compile(r'^ai-banner/[\w-]+\.webp$'), {'width': 720, 'quality': 60, 'keep_alpha': True}),
 ]
 try:
     import io
@@ -43,6 +47,11 @@ def shrink(name, raw):
             im = im.convert('RGBA')
             if im.size != o['size']:
                 im = im.resize(o['size'], Image.LANCZOS)
+        elif 'scale' in o or o.get('keep_alpha'):
+            im = im.convert('RGBA' if 'A' in im.getbands() else 'RGB')
+            w = round(im.width * o['scale']) if 'scale' in o else min(im.width, o['width'])
+            if w != im.width:
+                im = im.resize((w, max(1, round(im.height * w / im.width))), Image.LANCZOS)
         else:
             im = im.convert('RGB')
             if im.width > o['width']:
@@ -61,7 +70,8 @@ def data_uri(name):
 # 递归收集 assets（含 thumbs/ 子目录），key 是相对 assets/ 的路径
 # AI 风格模版 / Codex 21 套的 thumb.webp 只是 Figma 对照图，原型里卡片是实时渲染，不打进单文件（省 ~1.7MB）
 # 自定义模版 12 张配色版本整页图（~5.5MB）+ 经典蓝白结果图 result-classic.jpg 不内嵌，发布 Artifact 时作为附带文件 assets/custom-tpl/*.jpg
-SKIP = re.compile(r'^(ai-(tpl|codex)/[^/]+/thumb\.webp|custom-tpl/(result|banner)-[A-D]-\w+\.jpg|custom-tpl/result-classic\.jpg)$')
+# 11-30 v4：结果页改成真实模块图拼整页，只用 ct-real/classic/（其他风格的 ct-real/<风格>/ 接上之前不打进单文件）；result-classic.jpg 已不再引用
+SKIP = re.compile(r'^(ai-(tpl|codex)/[^/]+/thumb\.webp|custom-tpl/(result|banner)-[A-D]-\w+\.jpg|custom-tpl/result-classic\.jpg|ct-real/(?!classic/).+)$')
 assets = {p.relative_to(ROOT / 'assets').as_posix(): data_uri(p.relative_to(ROOT / 'assets').as_posix())
           for p in sorted((ROOT / 'assets').rglob('*')) if p.suffix in MIME and not SKIP.match(p.relative_to(ROOT / 'assets').as_posix())}
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
