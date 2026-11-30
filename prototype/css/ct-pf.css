@@ -1,0 +1,42 @@
+/* 自定义模版 · 先出页面 · 再换素材（11-30 新模块；js/ct-pf.js）— Figma「04-11-30 素材提示词 · 外部生图」66279:7763 P0–P3
+ * 版式复用 css/ct-ext.css 的结果页（.ct-x-rbody / .ct-x-raside / .ct-x-rrow …），这里只放差异。 */
+
+/* P0 入口：和「导出素材提示词」两个次按钮上下排，说明小字收起（Figma P0 放不下） */
+.ct-pf-entry { gap: var(--space-8); }
+.ct-pf-entry .ic { width: 18px; height: 18px; }
+.ct-pf-entry ~ .ct-x-entry-hint { display: none; }
+
+/* 默认图上的编号：蓝色虚线框、不盖图（EXT/PreviewSlot 状态=默认图）；已替换 = 绿框（同素材清单） */
+.ct-pf .ct-x-hot:not(.is-done) { background: none; border: 1px dashed var(--brand); }
+.ct-pf .ct-x-hot:not(.is-done):hover { background: color-mix(in srgb, var(--brand) 10%, transparent); filter: none; }
+.ct-pf .ct-x-hot.is-hl { background: color-mix(in srgb, var(--brand) 18%, transparent); border-style: solid; }
+
+/* 右栏 400 宽：列表 / 单项 二选一，下载按钮固定在底 */
+.ct-pf-aside { width: 400px; padding: var(--space-20) var(--space-20) var(--space-16); }
+.ct-pf-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-12); margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4); }
+.ct-pf-head { display: flex; align-items: baseline; gap: var(--space-8); min-width: 0; }
+.ct-pf-head h3 { margin: 0; font-size: var(--fs-body); font-weight: 600; white-space: nowrap; }
+.ct-pf-row { width: 100%; text-align: left; color: var(--text-1); cursor: pointer; border: 0; }
+.ct-pf-row:hover { background: var(--fill-2); }
+.ct-pf-th b { font-size: var(--fs-caption); color: var(--text-3); font-weight: 600; }
+.ct-pf-st { flex: none; padding: 0 var(--space-6); border-radius: var(--radius-xs); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-caption); line-height: 18px; white-space: nowrap; }
+.ct-pf-st.is-done { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+.ct-pf-all { display: inline-flex; align-items: center; gap: var(--space-4); align-self: flex-start; color: var(--link); font-size: var(--fs-body-sm); font-weight: 500; }
+.ct-pf-all .ic { width: 16px; height: 16px; }
+.ct-pf-scroll .ct-x-item { flex-direction: column; padding: var(--space-16); }
+.ct-pf-hint { margin: 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-3); }
+.ct-pf-reset { align-self: flex-start; gap: var(--space-6); }
+.ct-pf .ct-x-hint { white-space: nowrap; }
+.ct-pf .btn.is-disabled, .ct-pf .btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+/* 手机：底部缩略条可点（未替换 = 编号），点开底部面板 */
+.ct-pf-mth { flex: none; padding: 0; border: 0; background: none; border-radius: var(--radius-xs); cursor: pointer; }
+.ct-pf-mth .ct-x-rth { outline: 1px dashed var(--brand); outline-offset: -1px; }
+.ct-pf-mth.is-done .ct-x-rth { outline: 1.5px solid var(--success); }
+.ct-pf-sheet-in { display: flex; flex-direction: column; gap: var(--space-12); padding: 0 var(--space-16) var(--space-24); max-height: 72vh; overflow-y: auto; }
+.ct-pf-sheet-in .ct-x-item { flex-direction: column; }
+
+@media (max-width: 1199px) {
+  .ct-pf-aside { width: 340px; }
+  .ct-pf .ct-x-hint { display: none; }
+}

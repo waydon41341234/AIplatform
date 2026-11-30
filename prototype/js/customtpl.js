@@ -523,11 +523,13 @@
   const goBtn = (lab, cls = '') => { const go = canGo(); return `<button class="btn btn-primary ct-go ${cls} ${go ? '' : 'is-disabled'}" data-act="ctGenGo" data-ct-go ${go ? '' : 'disabled'}>${ic('sparkle-fill', 'ic-16')}${esc(lab)}</button>`; };
   // 11-30 外部生图入口（Figma 04-11-30 E0）：「AI 一键生成」下面「导出素材提示词 · 免费」+ 说明（js/ct-ext.js）
   const extEntry = () => (window.CT_EXT ? window.CT_EXT.entry() : '');
+  // 11-30 新模块「先出页面 · 再换素材」（Figma 04-11-30 P0，js/ct-pf.js）：放在「导出素材提示词」上面
+  const pfEntry = () => (window.CT_PF ? window.CT_PF.entry() : '');
   function aiPanel() {
     syncAuto();
     return `<div class="ct-ai"><div class="ct-ph ct-ai-h"><div class="grow"><h3>${esc(t('ct/right-title'))}</h3><p class="caption faint">${esc(t('ct/right-sub'))}</p></div>${collBtn('r')}</div>
       <div class="ct-ai-body" data-sk="ct-ai">${styleSec('')}${promptSec(false)}</div>
-      <div class="ct-ai-foot">${costLine(false)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}${extEntry()}</div></div>`;
+      <div class="ct-ai-foot">${costLine(false)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}${pfEntry()}${extEntry()}</div></div>`;
   }
   function genSteps() {
     const g = C.gen || { p: 0, step: 0 };
@@ -593,7 +595,7 @@
   function aiSheetBody() {
     syncAuto();
     return `<div class="sheet-head"><div><h3>${esc(t('ct/right-title'))}</h3><p class="caption faint">${esc(t('ct/right-sub'))}</p></div>${xBtn('ctClose')}</div>
-      <div class="ct-ai-body is-m" data-sk="ct-mai">${styleSec('is-row')}${promptSec(true)}</div><div class="ct-ai-foot is-m">${costLine(true)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}${extEntry()}</div>`;
+      <div class="ct-ai-body is-m" data-sk="ct-mai">${styleSec('is-row')}${promptSec(true)}</div><div class="ct-ai-foot is-m">${costLine(true)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}${pfEntry()}${extEntry()}</div>`;
   }
   // 打字时不整页重渲染：只更新计数（到上限变红）、「恢复默认提示词」、生成按钮可不可点
   function cmpSync() {
@@ -745,8 +747,9 @@
   }
   window.VIEWS.custom = function () {
     if (!C.doc) { C.doc = fromStart('blank'); C.picker = true; C.pickSeen = false; C.pick = 'A'; }
+    if (C.stage === 'pf' && window.CT_PF) return window.CT_PF.view(); // 11-30 先出页面 · 再换素材（js/ct-pf.js）
     if ((C.stage === 'ext' || C.stage === 'xres') && window.CT_EXT) return window.CT_EXT.view(); // 11-30 外部生图：素材清单 / 生成结果（js/ct-ext.js）
-    if (C.stage === 'ext' || C.stage === 'xres') C.stage = 'edit';
+    if (C.stage === 'ext' || C.stage === 'xres' || C.stage === 'pf') C.stage = 'edit';
     if (C.stage === 'result' && C.res) return resultView();
     if (C.stage === 'result') C.stage = 'edit';
     return mob() ? mobileView() : deskView();

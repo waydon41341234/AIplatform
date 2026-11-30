@@ -379,6 +379,8 @@
     entry: () => `<button class="btn btn-secondary btn-block ct-x-entry" data-act="ctXOpen">${ic('upload-simple', 'ic-16')}<span class="ellipsis">${esc(t('ct/ext-entry-btn'))}</span></button><p class="ct-x-entry-hint">${esc(t('ct/ext-entry-hint'))}</p>`,
     view: () => (K().C.stage === 'xres' ? resView() : extView()),
     items, prompt: (k) => { const it = itemOf(k); return it ? fullPrompt(it) : null; }, progress: prog,
+    // 给 js/ct-pf.js（先出页面 · 再换素材）复用：同一份上传状态 C.ext、同一套素材项 / 卡片 / 预览编号层 / 切分裁切弹窗
+    _: { X, items, itemOf, done, prog, card, preview, placeHots, layers, nameOf, thumbOf, backB, mob, PVW },
   };
 
   // ---------- 动作 ----------
