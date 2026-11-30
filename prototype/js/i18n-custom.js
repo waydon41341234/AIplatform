@@ -395,7 +395,7 @@ Object.assign(window.I18N, {
   'ct/mp-agg': ['模块提示词自动汇总', '模組提示詞自動彙總', 'Module prompts, auto-merged', 'Tự gộp câu lệnh mô-đun'],
   'ct/mp-agg-m': ['模块提示词自动汇总', '模組提示詞自動彙總', 'Module prompts, auto-merged', 'Tự gộp câu lệnh mô-đun'],
   // 11-30 v4 新增模块上限
-  'ct/lim-hint': ['顶部栏、导航、游戏菜单限 1 个，其他限 2 个', '頂部欄、導航、遊戲選單限 1 個，其他限 2 個', 'Top bar, navs and game menu: 1 each; others: 2', 'Thanh trên, điều hướng, menu trò chơi: 1; còn lại: 2'],
+  'ct/lim-hint': ['推广横幅、彩金池、游戏分区限 2 个，其他都限 1 个', '推廣橫幅、彩金池、遊戲分區限 2 個，其他都限 1 個', 'Promo banner, jackpot and game sections: 2 each; everything else: 1', 'Banner quảng bá, hũ thưởng, khu trò chơi: 2; còn lại: 1'],
   'ct/lim-max': ['已达上限', '已達上限', 'Limit reached', 'Đã đủ'],
   'ct/lim-msg': ['{m}最多 {n} 个，先删掉画布上的再添加', '{m}最多 {n} 個，先刪掉畫布上的再新增', '{m}: up to {n}. Delete one on the canvas first', '{m}: tối đa {n}. Hãy xóa bớt trên canvas trước'],
   // 11-30 v4 自定义色值（Figma 30~35）

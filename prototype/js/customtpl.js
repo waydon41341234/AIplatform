@@ -29,10 +29,10 @@
     footer: { ic: 'shapes-fill', opts: ['F1', 'F2', 'F3'] },
   };
   const ADDABLE = ['banner', 'notice', 'account', 'gamemenu', 'zone', 'search', 'promo', 'jackpot', 'rank', 'app', 'footer'];
-  // 11-30 v4 新增模块上限（Figma 30/31）：顶部栏 / 底部导航 / 中部导航 / 游戏菜单各 1 个，其他 2 个；列表里顶部栏、底部导航只是展示（固定层，永远 1/1）
+  // 新增模块上限（11-30 16:10 Waydon，Figma V4-D2 / V4-M2）：推广横幅、彩金池、游戏分区各 2 个，其他都 1 个；列表里顶部栏、底部导航只是展示（固定层，永远 1/1）
   const ADD_LIST = ['topbar', ...ADDABLE, 'bottomnav'];
-  const LIMIT1 = ['topbar', 'bottomnav', 'account', 'gamemenu'];
-  const limOf = (m) => (LIMIT1.includes(m) ? 1 : 2);
+  const LIMIT2 = ['promo', 'jackpot', 'zone'];
+  const limOf = (m) => (LIMIT2.includes(m) ? 2 : 1);
   const FIXED = ['topbar', 'bottomnav', 'float'];
   const OPT_P = { C1a: { cols: 4, rows: 3 }, C1b: { cols: 3, rows: 3 }, C2: { cols: 4 }, C5: { rows: 3 }, C6: { rows: 3 } };
   const PV = { cols: [3, 4, 5], rows: [2, 3, 4], r: ['sm', 'md', 'lg'], g: ['tight', 'std', 'loose'], h: ['H1', 'H2', 'H3', 'H4'] };
