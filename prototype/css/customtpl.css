@@ -677,6 +677,13 @@ body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-s
 .ct-real-rail { flex: none; padding: 10px 0 0 12px; }
 .ct-real-g4r { flex: none; }
 .ct-real-fl { position: absolute; right: 24px; }
+/* 实时模块 · 游戏卡片样式（尺寸同线框 SHAPE；行内 width 是默认「经典」那版，所以要 !important） */
+.ctl .ctl-m[data-card="western"] .q-cim { aspect-ratio: 3 / 4; width: 100% !important; border-radius: 28px; }
+.ctl .ctl-m[data-card="portrait"] .q-cim { aspect-ratio: 3 / 4; width: 88% !important; border-radius: 16px; }
+.ctl .ctl-m[data-card="square"] .q-cim { aspect-ratio: 1; width: 90.6% !important; border-radius: 12px; }
+.ctl .ctl-m[data-card="round"] .q-cim { aspect-ratio: 1; width: 88% !important; border-radius: 50%; }
+.ctl .ctl-m[data-card="round"] .q-cim .q-star { right: 4%; top: 4%; }
+.ctl .ctl-m[data-card="landscape"] .q-cim2 { width: 160px; height: 100px; border-radius: 10px; }
 .ct-cmp-pt { min-width: 0; }
 .ct-cmp-pt .ct-shint { margin: 2px 0 0; }
 .btn.is-locked { opacity: .45; cursor: not-allowed; }

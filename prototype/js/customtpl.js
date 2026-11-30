@@ -629,12 +629,31 @@
   // 某个布局没有组件时才退回上面的模块图。自定义 = 经典蓝白的组件 + 自定义的色值。cols = 生成时的色值快照（结果里存的），没有就用当前色值
   const liveOk = (dir, o) => !!(window.CT_MODS && window.CT_MODS.has(dir, o));
   // xf(布局, html)：可选，改写实时模块的 html（11-30 外部生图：换成业主上传的素材 + 给素材位打标记，见 ct-ext.js）
+  // 11-30 游戏分区的实时模块跟着「游戏卡片」样式与每行张数 / 行数走（模块组件只存了默认那一版）：
+  // 卡片形状靠 data-card（customtpl.css .ctl-m[data-card]，尺寸同线框 SHAPE），张数按参数增减卡片，高度改成自适应
+  function zoneFit(b, h) {
+    if (!b || b.m !== 'zone' || !/^C(1a|1b|2|5|6)$/.test(b.o)) return h;
+    const tp = document.createElement('template'); tp.innerHTML = h;
+    const m = tp.content.firstElementChild; if (!m) return h;
+    const p = Object.assign({}, OPT_P[b.o], b.p);
+    m.style.height = 'auto'; m.dataset.card = cardOf(b);
+    const fill = (box, n) => {
+      if (!box || !n) return; const k = [...box.children]; if (!k.length) return;
+      while (box.children.length > n) box.lastElementChild.remove();
+      for (let i = box.children.length; i < n; i++) box.appendChild(k[i % k.length].cloneNode(true));
+    };
+    if (b.o === 'C1a' || b.o === 'C1b') { const g = m.querySelector('.q-grid'); if (g) { g.style.gridTemplateColumns = `repeat(${p.cols},1fr)`; fill(g, p.cols * p.rows); } }
+    else if (b.o === 'C2') { const g = m.querySelector('.q-hs'); fill(g, p.cols + 1); if (g) [...g.children].forEach((c) => { c.style.flex = `0 0 calc((100% - ${p.cols * 20}px) / ${p.cols + 0.3})`; }); }
+    else if (b.o === 'C5') fill(m.querySelector('.q-grid'), 2 * p.rows);
+    else { const a = m.querySelector('.q-art'); fill(a && a.parentElement, p.rows); }
+    return m.outerHTML;
+  }
   function realPage(d, z, alt, tag, cols, xf) {
     const dir = realDir(tag), ctag = PAL[tag] ? tag : 'classic';
     const live = liveOk(dir, 'T1');
-    const im = (o, w) => {
+    const im = (o, w, b) => {
       const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw;
-      if (live && liveOk(dir, o)) { const h = window.CT_MODS.mod(dir, o, ih, ww !== iw ? ww / iw : 0); return xf ? xf(o, h) : h; }
+      if (live && liveOk(dir, o)) { const h = zoneFit(b, window.CT_MODS.mod(dir, o, ih, ww !== iw ? ww / iw : 0)); return xf ? xf(o, h) : h; }
       const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`;
     };
     const vis = d.blocks.filter((b) => !b.hid && REAL[b.o]);
@@ -645,10 +664,10 @@
         let j = k + 1; const right = [];
         while (j < vis.length && vis[j].m === 'zone') { right.push(vis[j]); j++; }
         const rw = 750 - REAL.G4[0] - 12; // 竖栏左边留 12
-        body += `<div class="ct-real-g4"><div class="ct-real-rail">${im('G4')}</div><div class="ct-real-g4r" style="width:${rw}px">${right.map((z) => im(z.o, rw)).join('')}</div></div>`;
+        body += `<div class="ct-real-g4"><div class="ct-real-rail">${im('G4')}</div><div class="ct-real-g4r" style="width:${rw}px">${right.map((z) => im(z.o, rw, z)).join('')}</div></div>`;
         k = j - 1; continue;
       }
-      body += im(b.o);
+      body += im(b.o, 0, b);
     }
     const f = d.fixed, bnH = REAL[f.bottomnav.o] ? REAL[f.bottomnav.o][1] : 0;
     const fl = f.float.hid || !REAL[f.float.o] ? '' : `<div class="ct-real-fl" style="bottom:${bnH + 24}px">${im(f.float.o)}</div>`;
