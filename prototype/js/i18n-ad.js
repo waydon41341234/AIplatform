@@ -11,7 +11,7 @@ Object.assign(window.I18N, {
   'ad/st-platinum': ['白金', '白金', 'Platinum', 'Bạch kim'],
   'ad/st-blackgold': ['黑金', '黑金', 'Black gold', 'Đen vàng'],
   'ad/st-techblue': ['科技蓝', '科技藍', 'Tech blue', 'Xanh công nghệ'],
-  'ad/st-fresh': ['巴西绿', '巴西綠', 'Brazil green', 'Xanh Brazil'],
+  'ad/st-fresh': ['深墨绿', '深墨綠', 'Deep Ink Green', 'Xanh mực đậm'],
   'ad/st-festive': ['节日红金', '節日紅金', 'Festive red', 'Lễ hội đỏ vàng'],
   'ad/st-neon': ['霓虹电竞', '霓虹電競', 'Neon esports', 'Neon eSports'],
   'ad/st-minimal': ['极简灰', '極簡灰', 'Minimal gray', 'Xám tối giản'],

@@ -1,0 +1,242 @@
+{
+ "T1": {
+  "w": 750,
+  "h": 90,
+  "file": "assets/ct-real/platinum/T1.webp",
+  "pad": 0
+ },
+ "T2": {
+  "w": 750,
+  "h": 90,
+  "file": "assets/ct-real/platinum/T2.webp",
+  "pad": 0
+ },
+ "T3": {
+  "w": 750,
+  "h": 90,
+  "file": "assets/ct-real/platinum/T3.webp",
+  "pad": 0
+ },
+ "T4": {
+  "w": 750,
+  "h": 90,
+  "file": "assets/ct-real/platinum/T4.webp",
+  "pad": 0
+ },
+ "BN1": {
+  "w": 750,
+  "h": 159,
+  "file": "assets/ct-real/platinum/BN1.webp",
+  "pad": 0
+ },
+ "BN2": {
+  "w": 750,
+  "h": 126,
+  "file": "assets/ct-real/platinum/BN2.webp",
+  "pad": 0
+ },
+ "X1": {
+  "w": 98,
+  "h": 98,
+  "file": "assets/ct-real/platinum/X1.webp",
+  "pad": 0
+ },
+ "X2": {
+  "w": 185,
+  "h": 172,
+  "file": "assets/ct-real/platinum/X2.webp",
+  "pad": 0
+ },
+ "B5": {
+  "w": 750,
+  "h": 360,
+  "file": "assets/ct-real/platinum/B5.webp",
+  "pad": 10
+ },
+ "B6": {
+  "w": 750,
+  "h": 241,
+  "file": "assets/ct-real/platinum/B6.webp",
+  "pad": 10
+ },
+ "B7": {
+  "w": 750,
+  "h": 229,
+  "file": "assets/ct-real/platinum/B7.webp",
+  "pad": 10
+ },
+ "B8": {
+  "w": 750,
+  "h": 166,
+  "file": "assets/ct-real/platinum/B8.webp",
+  "pad": 10
+ },
+ "N1": {
+  "w": 750,
+  "h": 70,
+  "file": "assets/ct-real/platinum/N1.webp",
+  "pad": 10
+ },
+ "N2": {
+  "w": 750,
+  "h": 70,
+  "file": "assets/ct-real/platinum/N2.webp",
+  "pad": 10
+ },
+ "N3": {
+  "w": 750,
+  "h": 70,
+  "file": "assets/ct-real/platinum/N3.webp",
+  "pad": 10
+ },
+ "N4": {
+  "w": 750,
+  "h": 70,
+  "file": "assets/ct-real/platinum/N4.webp",
+  "pad": 10
+ },
+ "M1": {
+  "w": 750,
+  "h": 212,
+  "file": "assets/ct-real/platinum/M1.webp",
+  "pad": 10
+ },
+ "M2": {
+  "w": 750,
+  "h": 160,
+  "file": "assets/ct-real/platinum/M2.webp",
+  "pad": 10
+ },
+ "M3": {
+  "w": 750,
+  "h": 144,
+  "file": "assets/ct-real/platinum/M3.webp",
+  "pad": 10
+ },
+ "G1": {
+  "w": 750,
+  "h": 142,
+  "file": "assets/ct-real/platinum/G1.webp",
+  "pad": 10
+ },
+ "G2": {
+  "w": 750,
+  "h": 84,
+  "file": "assets/ct-real/platinum/G2.webp",
+  "pad": 10
+ },
+ "G3": {
+  "w": 750,
+  "h": 284,
+  "file": "assets/ct-real/platinum/G3.webp",
+  "pad": 10
+ },
+ "G4": {
+  "w": 94,
+  "h": 916,
+  "file": "assets/ct-real/platinum/G4.webp",
+  "pad": 0
+ },
+ "C1a": {
+  "w": 750,
+  "h": 598,
+  "file": "assets/ct-real/platinum/C1a.webp",
+  "pad": 10
+ },
+ "C1b": {
+  "w": 750,
+  "h": 741,
+  "file": "assets/ct-real/platinum/C1b.webp",
+  "pad": 10
+ },
+ "C2": {
+  "w": 750,
+  "h": 231,
+  "file": "assets/ct-real/platinum/C2.webp",
+  "pad": 10
+ },
+ "C3": {
+  "w": 750,
+  "h": 386,
+  "file": "assets/ct-real/platinum/C3.webp",
+  "pad": 10
+ },
+ "C4": {
+  "w": 750,
+  "h": 566,
+  "file": "assets/ct-real/platinum/C4.webp",
+  "pad": 10
+ },
+ "C5": {
+  "w": 750,
+  "h": 536,
+  "file": "assets/ct-real/platinum/C5.webp",
+  "pad": 10
+ },
+ "C6": {
+  "w": 750,
+  "h": 786,
+  "file": "assets/ct-real/platinum/C6.webp",
+  "pad": 10
+ },
+ "P1": {
+  "w": 750,
+  "h": 200,
+  "file": "assets/ct-real/platinum/P1.webp",
+  "pad": 10
+ },
+ "J1": {
+  "w": 750,
+  "h": 120,
+  "file": "assets/ct-real/platinum/J1.webp",
+  "pad": 10
+ },
+ "J2": {
+  "w": 750,
+  "h": 440,
+  "file": "assets/ct-real/platinum/J2.webp",
+  "pad": 10
+ },
+ "S1": {
+  "w": 750,
+  "h": 84,
+  "file": "assets/ct-real/platinum/S1.webp",
+  "pad": 10
+ },
+ "R1": {
+  "w": 750,
+  "h": 291,
+  "file": "assets/ct-real/platinum/R1.webp",
+  "pad": 10
+ },
+ "D1": {
+  "w": 750,
+  "h": 452,
+  "file": "assets/ct-real/platinum/D1.webp",
+  "pad": 10
+ },
+ "D2": {
+  "w": 750,
+  "h": 342,
+  "file": "assets/ct-real/platinum/D2.webp",
+  "pad": 10
+ },
+ "F1": {
+  "w": 750,
+  "h": 343,
+  "file": "assets/ct-real/platinum/F1.webp",
+  "pad": 10
+ },
+ "F2": {
+  "w": 750,
+  "h": 572,
+  "file": "assets/ct-real/platinum/F2.webp",
+  "pad": 10
+ },
+ "F3": {
+  "w": 750,
+  "h": 528,
+  "file": "assets/ct-real/platinum/F3.webp",
+  "pad": 10
+ }
+}
