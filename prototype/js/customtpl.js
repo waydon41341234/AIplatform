@@ -474,18 +474,20 @@
     return `<div class="ct-sec ct-cmp-pr"><div class="ct-cmp-ph"><div class="grow ct-cmp-pt"><label class="ct-lab" for="ct-prompt">${esc(t('ct/cmp-prompt'))}</label><p class="caption faint ct-shint">${esc(t(mob() ? 'ct/mp-agg-m' : 'ct/mp-agg'))}</p></div>
       <button class="ct-chip ${C.spec ? 'is-on' : ''}" data-act="ctSpec" aria-expanded="${C.spec}" aria-haspopup="dialog">${ic('cube-fill')}<span class="ellipsis">${esc(t('ct/spec-chip'))}</span>${ic('caret-down', 'ct-chev')}</button></div>
       ${ref ? refCard() : ''}
-      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}>${copyBtn('ctCopy')}<div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
-        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
+      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
+        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}${copyBtn('ctCopy')}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
       ${ref ? `<div class="ct-ta-handle" data-ct-grip role="separator" aria-orientation="horizontal" aria-label="${esc(t('ct/resize-tip'))}" title="${esc(t('ct/resize-tip'))}"><i></i></div>` : ''}
       ${C.spec && !m ? specPop() : ''}</div>`;
   }
   const costLine = (m) => `<div class="ct-cmp-cost"><b class="${window.canAfford(COST) ? '' : 'err-text'}">${esc(t('ct/cost-n', { n: COST }))}</b><span>${esc(t(m ? 'ct/balance-eta-m' : 'ct/balance-eta', { n: num(S.credits) }))}</span></div>`;
   const goBtn = (lab, cls = '') => { const go = canGo(); return `<button class="btn btn-primary ct-go ${cls} ${go ? '' : 'is-disabled'}" data-act="ctGenGo" data-ct-go ${go ? '' : 'disabled'}>${ic('sparkle-fill', 'ic-16')}${esc(lab)}</button>`; };
+  // 11-30 外部生图入口（Figma 04-11-30 E0）：「AI 一键生成」下面「导出素材提示词 · 免费」+ 说明（js/ct-ext.js）
+  const extEntry = () => (window.CT_EXT ? window.CT_EXT.entry() : '');
   function aiPanel() {
     syncAuto();
     return `<div class="ct-ai"><div class="ct-ph ct-ai-h"><div class="grow"><h3>${esc(t('ct/right-title'))}</h3><p class="caption faint">${esc(t('ct/right-sub'))}</p></div>${collBtn('r')}</div>
       <div class="ct-ai-body" data-sk="ct-ai">${styleSec('')}${promptSec(false)}</div>
-      <div class="ct-ai-foot">${costLine(false)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}</div></div>`;
+      <div class="ct-ai-foot">${costLine(false)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}${extEntry()}</div></div>`;
   }
   function genSteps() {
     const g = C.gen || { p: 0, step: 0 };
@@ -551,7 +553,7 @@
   function aiSheetBody() {
     syncAuto();
     return `<div class="sheet-head"><div><h3>${esc(t('ct/right-title'))}</h3><p class="caption faint">${esc(t('ct/right-sub'))}</p></div>${xBtn('ctClose')}</div>
-      <div class="ct-ai-body is-m" data-sk="ct-mai">${styleSec('is-row')}${promptSec(true)}</div><div class="ct-ai-foot is-m">${costLine(true)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}</div>`;
+      <div class="ct-ai-body is-m" data-sk="ct-mai">${styleSec('is-row')}${promptSec(true)}</div><div class="ct-ai-foot is-m">${costLine(true)}${goBtn(t('ct/gen-go', { n: COST }), 'btn-block')}${extEntry()}</div>`;
   }
   // 打字时不整页重渲染：只更新计数（到上限变红）、「恢复默认提示词」、生成按钮可不可点
   function cmpSync() {
@@ -626,12 +628,13 @@
   // 11-30 v5：有实时模块（js/ct-modules.js，40 个布局 × 5 个风格的网页组件）就按当前 11 个色值现场渲染——改哪个色就变哪里；
   // 某个布局没有组件时才退回上面的模块图。自定义 = 经典蓝白的组件 + 自定义的色值。cols = 生成时的色值快照（结果里存的），没有就用当前色值
   const liveOk = (dir, o) => !!(window.CT_MODS && window.CT_MODS.has(dir, o));
-  function realPage(d, z, alt, tag, cols) {
+  // xf(布局, html)：可选，改写实时模块的 html（11-30 外部生图：换成业主上传的素材 + 给素材位打标记，见 ct-ext.js）
+  function realPage(d, z, alt, tag, cols, xf) {
     const dir = realDir(tag), ctag = PAL[tag] ? tag : 'classic';
     const live = liveOk(dir, 'T1');
     const im = (o, w) => {
       const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw;
-      if (live && liveOk(dir, o)) return window.CT_MODS.mod(dir, o, ih, ww !== iw ? ww / iw : 0);
+      if (live && liveOk(dir, o)) { const h = window.CT_MODS.mod(dir, o, ih, ww !== iw ? ww / iw : 0); return xf ? xf(o, h) : h; }
       const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`;
     };
     const vis = d.blocks.filter((b) => !b.hid && REAL[b.o]);
@@ -683,6 +686,8 @@
   }
   window.VIEWS.custom = function () {
     if (!C.doc) { C.doc = fromStart('blank'); C.picker = true; C.pickSeen = false; C.pick = 'A'; }
+    if ((C.stage === 'ext' || C.stage === 'xres') && window.CT_EXT) return window.CT_EXT.view(); // 11-30 外部生图：素材清单 / 生成结果（js/ct-ext.js）
+    if (C.stage === 'ext' || C.stage === 'xres') C.stage = 'edit';
     if (C.stage === 'result' && C.res) return resultView();
     if (C.stage === 'result') C.stage = 'edit';
     return mob() ? mobileView() : deskView();
@@ -747,6 +752,7 @@
   A.ctEdBack = () => { C.stage = 'edit'; C.sel = null; C.open = null; C.dlg = null; window.go('custom'); return false; };
   A.ctEdUndo = () => { if (C.res) { C.stage = 'result'; C.dlg = null; } window.go('custom'); return false; };
   // lastRequest：最近一次确认扣点的整页生成请求（docs/spec-pack/request-example.md 的形状），给网关开发对照；演示版不发出去
+  window.CT_X = { C, realPage, copyBtn, copyText, ctDialog, ctSheet, xBtn, still, tagName, defPrompt, joinPrompt, colOf, PAL, cardOf, cardName, optName, modName, mob, modCount, MODS }; // 给 ct-ext.js（外部生图）用的内部接口
   window.CT = { entry, pseg, match: (d, s) => match(d || C.doc, s || null), startDoc, fromTpl, ctDesign, ctName, ctSlice, edPanel, buildRequest: () => (C.doc ? buildReq() : null), get lastRequest() { return lastReq; } };
 
   // ======================================================================
