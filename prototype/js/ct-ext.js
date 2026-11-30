@@ -493,6 +493,6 @@
     if (S.route !== 'custom' || !K() || K().C.stage !== 'ext') return;
     placeHots();
     const x = X();
-    if (x.scroll) { const el = document.querySelector(`[data-xi="${x.scroll}"]`); x.scroll = null; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (x.scroll) { const el = document.querySelector(`[data-xi="${x.scroll}"]`); x.scroll = null; if (el) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }
   });
 })();

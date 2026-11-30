@@ -38,7 +38,7 @@
 .ct-x-hot:hover { filter: brightness(1.06); }
 .ctl .ct-x-badge { position: absolute; left: 0; top: 0; width: 36%; height: auto; z-index: 2; }
 
-.ct-x-main { flex: 1; min-width: 0; overflow: auto; }
+.ct-x-main { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; }
 .ct-x-list { max-width: 920px; margin: 0 auto; padding: var(--space-24) var(--space-40) var(--space-48); display: flex; flex-direction: column; gap: var(--space-16); }
 
 /* 3 步 + SVG 说明 + 风格总述 */
@@ -112,7 +112,7 @@
 .ct-x-tab { display: inline-flex; align-items: center; gap: var(--space-6); height: 32px; padding: 0 var(--space-12); border-radius: var(--radius-full); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-body-sm); border: var(--stroke-thin) solid transparent; }
 .ct-x-tab .ic { width: 16px; height: 16px; }
 .ct-x-tab.is-on { background: var(--brand-subtle); color: var(--brand); border-color: var(--brand); }
-.ct-x-mmain { flex: 1; min-height: 0; overflow: auto; }
+.ct-x-mmain { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .ct-x-mmain.is-pv { display: flex; flex-direction: column; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--space-16) var(--space-24); }
 .ct-x-list.is-m { padding: var(--space-16) var(--space-16) var(--space-24); gap: var(--space-12); }
 .ct-x-list.is-m .ct-x-steps { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--space-16) * -1); padding: 0 var(--space-16); }
@@ -210,3 +210,12 @@
 .ct-x-rths .ct-x-rth { width: 46px; height: 34px; }
 .ct-xr.is-m .ct-rbar .btn { gap: var(--space-6); min-width: 0; }
 .ct-xr.is-m .ct-rbar .btn .ic { width: 16px; height: 16px; flex: none; }
+
+/* 840–1199（平板横 / 小屏）：顶栏收掉「还差 N 个」，左栏窄一点 */
+@media (max-width: 1199px) {
+  .ct-x-top .ct-x-hint, .ct-x-top .ct-x-bar { display: none; }
+  .ct-x-left { width: 400px; }
+  .ct-x-list { padding: var(--space-20) var(--space-24) var(--space-40); }
+  .ct-x-steps { grid-template-columns: 1fr; }
+  .ct-x-raside { width: 300px; }
+}
