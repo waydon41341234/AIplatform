@@ -66,7 +66,15 @@
   // 汇总顺序 = 画布顺序：顶部栏 → 可见内容区块 → 底部导航 → 悬浮层
   const mpBlocks = (d) => [d.fixed.topbar].concat(d.blocks.filter((b) => !b.hid), [d.fixed.bottomnav], d.fixed.float.hid ? [] : [d.fixed.float]);
   // 每段标题 = 左栏模块名（不用 T1 / G4 这类代号）；同一种模块放了两个 → 第二个标「模块名 2」
-  function mpTitles(d) { const n = {}; return mpBlocks(d).map((b) => { n[b.m] = (n[b.m] || 0) + 1; return { b, title: brk(modName(b.m) + (n[b.m] > 1 ? ' ' + n[b.m] : '')) }; }); }
+  // 11-30 16:31 Waydon：外部生图有时把模块排到左右 → 段标题带序号（【1 · 顶部栏】），前面再加【页面结构】写明从上到下单列排
+  const mpName = (d) => { const n = {}; return (b) => { n[b.m] = (n[b.m] || 0) + 1; return modName(b.m) + (n[b.m] > 1 ? ' ' + n[b.m] : ''); }; };
+  function mpTitles(d) { const nm = mpName(d); return mpBlocks(d).map((b, i) => ({ b, title: brk(`${i + 1} · ${nm(b)}`) })); }
+  function structPart(d) {
+    const bl = mpBlocks(d), nm = mpName(d), names = bl.map((b) => nm(b));
+    const flow = bl.map((b, i) => ({ b, s: `${i + 1} ${names[i]}` })).filter((x) => x.b.m !== 'float');
+    const g4 = d.blocks.some((b) => !b.hid && b.o === 'G4');
+    return [t('ct/struct', { n: flow.length, list: flow.map((x) => x.s).join(' → ') }), g4 ? t('ct/struct-g4') : '', bl.some((b) => b.m === 'float') ? t('ct/struct-float') : ''].filter(Boolean).join('\n');
+  }
   // 11-30 游戏分区段最后自动加一行卡片规格（形状 / 宽高比 / 每张尺寸 / 圆角 / 列行数），按左栏选的卡片样式和张数算（Figma ct/agg-c1）；
   // 这行不进模块提示词（b.pr），改整段时也会被认出来去掉（ct/card-pre 开头）
   const CARD_AR = { classic: [1, 1, '1:1', 16], western: [3, 4, '3:4', 28], portrait: [3, 4, '3:4', 16], square: [1, 1, '1:1', 12], round: [1, 1, '1:1', 0], landscape: [8, 5, '8:5', 10] };
@@ -242,7 +250,7 @@
   // 不加段标题、不加【画布】；风格提示词自带这句就不重复（en / vi 风格、参考图风格、业主自己写的 → 前面补 ct/intro）。
   // 手机竖版、不要手机框这些放进【全局约束与验收】（ct/cons-mobile）
   const hasIntro = (st) => /九比十六|9:16|9 : 16/.test(st.split('\n').slice(0, 3).join(' '));
-  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/^\s+|\s+$/g, ''); return [hasIntro(st) ? st : t('ct/intro') + (st ? '\n\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag, d)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
+  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/^\s+|\s+$/g, ''); return [hasIntro(st) ? st : t('ct/intro') + (st ? '\n\n' + st : ''), structPart(d || ctxDoc()), mpSection(d || ctxDoc(), tag), consPart(tag, d)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
   const fullPrompt = (d) => joinPrompt(C.prompt, d);
   // 从整段里取回风格部分：去掉第一行【整体风格…】，到第一个单独成行的段标题为止（风格提示词自己的【整体视觉】【材质语言】不算；旧结果的【模块提示词】也在这里截掉）
   const STY_SECS = ['整体视觉', '整體視覺', '材质语言', '材質語言'];
