@@ -238,8 +238,11 @@
     return !cs.length ? '' : cs.length > 1 ? '\n' + t('ct/cons-card-n') : '\n' + t('ct/cons-card', { shape: t('ct/card-shape-' + cs[0]), not: t('ct/card-not-' + cs[0]) });
   };
   const consPart = (tag, d) => t('ct/cons-sec') + '\n' + t('ct/cons-' + (tag && window.I18N['ct/cons-' + tag] ? tag : 'custom')) + '\n' + t('ct/cons-mobile') + consCard(d || ctxDoc());
-  // 11-30 即梦等外部生图偏电脑尺寸 / 出手机框 → 整段最前面加【画布】（手机竖屏 9:21、平面稿、不要手机框，Figma ct/agg-canvas）
-  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return [t('ct/agg-canvas'), styleHead(tag) + (st ? '\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag, d)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
+  // 11-30 16:19 Waydon 给的参考提示词：开头直接是「高端综合游戏应用首页界面设计，竖版移动端，九比十六比例，完整页面展示。…」，
+  // 不加段标题、不加【画布】；风格提示词自带这句就不重复（en / vi 风格、参考图风格、业主自己写的 → 前面补 ct/intro）。
+  // 手机竖版、不要手机框这些放进【全局约束与验收】（ct/cons-mobile）
+  const hasIntro = (st) => /九比十六|9:16|9 : 16/.test(st.split('\n').slice(0, 3).join(' '));
+  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/^\s+|\s+$/g, ''); return [hasIntro(st) ? st : t('ct/intro') + (st ? '\n\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag, d)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
   const fullPrompt = (d) => joinPrompt(C.prompt, d);
   // 从整段里取回风格部分：去掉第一行【整体风格…】，到第一个单独成行的段标题为止（风格提示词自己的【整体视觉】【材质语言】不算；旧结果的【模块提示词】也在这里截掉）
   const STY_SECS = ['整体视觉', '整體視覺', '材质语言', '材質語言'];
@@ -1064,6 +1067,8 @@
   I.ctPrompt = (v, el, e) => {
     const comp = !!(e && e.isComposing); // 输入法拼写中：不截字，拼写结束（compositionend）再处理
     let sty = stylePart(v);
+    // 自动补在最前面的 9:16 介绍句（ct/intro）不存进风格提示词，除非原来的风格提示词自己就带
+    const it = t('ct/intro'); if (sty.startsWith(it) && !C.prompt.startsWith(it)) sty = sty.slice(it.length).replace(/^\s+/, '');
     if (!comp && sty.length > PMAX) sty = sty.slice(0, PMAX);
     const d = ctxDoc();
     if (d) {
