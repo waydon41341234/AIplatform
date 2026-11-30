@@ -28,7 +28,11 @@
     app: { ic: 'download-simple-fill', opts: ['D1', 'D2'] },
     footer: { ic: 'shapes-fill', opts: ['F1', 'F2', 'F3'] },
   };
-  const ADDABLE = ['zone', 'promo', 'search', 'rank', 'jackpot', 'banner', 'notice', 'account', 'gamemenu', 'app', 'footer'];
+  const ADDABLE = ['banner', 'notice', 'account', 'gamemenu', 'zone', 'search', 'promo', 'jackpot', 'rank', 'app', 'footer'];
+  // 11-30 v4 新增模块上限（Figma 30/31）：顶部栏 / 底部导航 / 中部导航 / 游戏菜单各 1 个，其他 2 个；列表里顶部栏、底部导航只是展示（固定层，永远 1/1）
+  const ADD_LIST = ['topbar', ...ADDABLE, 'bottomnav'];
+  const LIMIT1 = ['topbar', 'bottomnav', 'account', 'gamemenu'];
+  const limOf = (m) => (LIMIT1.includes(m) ? 1 : 2);
   const FIXED = ['topbar', 'bottomnav', 'float'];
   const OPT_P = { C1a: { cols: 4, rows: 3 }, C1b: { cols: 3, rows: 3 }, C2: { cols: 4 }, C5: { rows: 3 }, C6: { rows: 3 } };
   const PV = { cols: [3, 4, 5], rows: [2, 3, 4], r: ['sm', 'md', 'lg'], g: ['tight', 'std', 'loose'], h: ['H1', 'H2', 'H3', 'H4'] };
@@ -126,6 +130,10 @@
   }
   const startDocs = {};
   const startDoc = (k) => startDocs[k] || (startDocs[k] = fromStart(k));
+  const usedOf = (m, d = C.doc) => (MODS[m].fixed ? 1 : d.blocks.filter((b) => b.m === m).length); // 画布上已有几个（含隐藏的）
+  const atLim = (m) => usedOf(m) >= limOf(m);
+  const limMsg = (m) => t('ct/lim-msg', { m: modName(m), n: limOf(m) });
+  const limToast = (m) => { const msg = t('ct/lim-max') + ' · ' + limMsg(m); S.toasts = S.toasts.filter((x) => x.msg !== msg); window.toast(msg, { info: true }); };
   const modCount = (d) => d.blocks.filter((b) => !b.hid).length + FIXED.filter((k) => !d.fixed[k].hid).length;
 
   // ---------- 按布局匹配结果 ----------
@@ -383,12 +391,12 @@
     const d = C.doc, n = d.blocks.length;
     const fixed = FIXED.map((k) => rowHtml(d.fixed[k], true)).join('');
     const content = n ? d.blocks.map((b, i) => rowHtml(b, false, i)).join('') : `<p class="caption faint ct-lib-empty">${esc(t('ct/lib-empty'))}</p>`;
-    const adds = ADDABLE.map((m) => `<button class="ct-add" data-ct-lib="${m}" data-act="ctAdd" data-arg="${m}">${ic(MODS[m].ic)}<span class="ellipsis">${esc(modName(m))}</span></button>`).join('');
+    const adds = ADD_LIST.map((m) => { const u = usedOf(m), n = limOf(m), mx = u >= n; return `<button class="ct-add ${mx ? 'is-max' : ''}" ${mx ? 'aria-disabled="true"' : `data-ct-lib="${m}"`} data-act="ctAdd" data-arg="${m}" data-ct-tip="${mx ? esc(limMsg(m)) : ''}">${ic(MODS[m].ic)}<span class="ellipsis grow">${esc(modName(m))}</span><span class="ct-add-n">${u}/${n}</span>${mx ? `<span class="ct-add-max">${esc(t('ct/lim-max'))}</span>` : ''}</button>`; }).join('');
     const repick = `<button class="btn btn-ghost btn-sm ct-repick" data-act="ctRepick" title="${esc(t('ct/repick'))}">${ic('layout-fill', 'ic-16')}<span class="ellipsis">${esc(stName(d.start || 'blank'))}</span></button>`;
     return `${opts.head === false ? '' : `<div class="ct-lib-h"><div class="grow"><h3>${esc(t('ct/lib'))}</h3><p class="caption faint">${esc(t('ct/left-hint'))}</p></div>${repick}${collBtn('l')}</div>`}
       <div class="ct-grp">${esc(t('ct/grp-fixed'))}</div>${fixed}
       <div class="ct-grp">${esc(t(mob() ? 'ct/grp-content-m' : 'ct/grp-content', { n }))}</div><div class="ct-rows" data-ct-rows>${content}</div>
-      ${opts.adds === false ? '' : `<div class="ct-grp">${esc(t(mob() ? 'ct/grp-add-m' : 'ct/grp-add'))}</div><div class="ct-adds">${adds}</div>`}`;
+      ${opts.adds === false ? '' : `<div class="ct-grp">${esc(t(mob() ? 'ct/grp-add-m' : 'ct/grp-add'))}</div><p class="caption faint ct-lim-hint">${esc(t('ct/lim-hint'))}</p><div class="ct-adds">${adds}</div>`}`;
   }
 
   // ---------- 右栏：AI 生成整页（11-29 简化 v2，Figma N-D1 / N-D2 66203:28512：设计风格 5 张卡 + 提示词 + 右下生成按钮）----------
@@ -452,7 +460,7 @@
     const tb = (act, icn, k, dis) => `<button class="ct-tb" data-act="${act}" title="${esc(t(k))}" aria-label="${esc(t(k))}" ${dis ? 'disabled' : ''}>${ic(icn, 'ic-16')}</button>`;
     // 11-30 v3：工具条改在选中框右侧竖排（Figma ED 自定义/区块工具条 · 竖向 66222:94514）；模块名看选中框左上角编号，「换布局」是主色图标按钮，悬停出文字
     return `<div class="ct-tool is-v" data-ct-tool style="visibility:hidden" role="toolbar" aria-label="${esc(modName(b.m))} · ${esc(tag(b))}">
-      ${tb('ctUp', 'arrow-up', 'ct/t-up', fixed || i <= 0)}${tb('ctDown', 'arrow-down', 'ct/t-down', fixed || i >= n - 1)}${tb('ctDup', 'copy', 'ct/t-dup', fixed)}${tb('ctHide', 'eye-slash-fill', 'ct/t-hide', fixed && b.m !== 'float')}${tb('ctDel', 'trash', 'ct/t-del', fixed)}<i class="ct-tool-div"></i>
+      ${tb('ctUp', 'arrow-up', 'ct/t-up', fixed || i <= 0)}${tb('ctDown', 'arrow-down', 'ct/t-down', fixed || i >= n - 1)}${tb('ctDup', 'copy', 'ct/t-dup', fixed || atLim(b.m))}${tb('ctHide', 'eye-slash-fill', 'ct/t-hide', fixed && b.m !== 'float')}${tb('ctDel', 'trash', 'ct/t-del', fixed)}<i class="ct-tool-div"></i>
       <button class="ct-tb ct-tool-sw" data-act="ctLayout" aria-label="${esc(t('ct/swap'))}">${ic('layout-fill', 'ic-16')}<span class="ct-tip">${esc(t('ct/swap'))}</span></button></div>`;
   }
   const zoomCtl = () => `<div class="ct-zoom"><button class="ibtn ibtn-sm" data-act="ctZoom" data-arg="-1" aria-label="${esc(t('ct/zoom-out'))}" ${C.zoom <= ZOOMS[0] ? 'disabled' : ''}>${ic('minus', 'ic-16')}</button><span>${C.zoom}%</span><button class="ibtn ibtn-sm" data-act="ctZoom" data-arg="1" aria-label="${esc(t('ct/zoom-in'))}" ${C.zoom >= ZOOMS[ZOOMS.length - 1] ? 'disabled' : ''}>${ic('plus', 'ic-16')}</button></div>`;
@@ -698,7 +706,7 @@
   const move = (d) => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b), j = i + d; if (i < 0 || j < 0 || j >= L.length) return false; commit(() => { L.splice(i, 1); L.splice(j, 0, b); }); mpHl(b.id); };
   A.ctUp = () => move(-1);
   A.ctDown = () => move(1);
-  A.ctDup = () => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b); if (i < 0) return false; const c = JSON.parse(JSON.stringify(b)); c.id = nid(); commit(() => { L.splice(i + 1, 0, c); }); C.sel = c.id; C.open = null; mpHl(c.id); window.toast(t('ct/dup-toast', { m: modName(b.m) })); };
+  A.ctDup = () => { const b = selB(); const L = C.doc.blocks, i = L.indexOf(b); if (i < 0) return false; if (atLim(b.m)) { limToast(b.m); return false; } const c = JSON.parse(JSON.stringify(b)); c.id = nid(); commit(() => { L.splice(i + 1, 0, c); }); C.sel = c.id; C.open = null; mpHl(c.id); window.toast(t('ct/dup-toast', { m: modName(b.m) })); };
   // 提示上的「撤销」只撤它自己那一步：之后又撤销 / 重做 / 改了别的（hv 变了），这条直接收掉，不会多撤一步（同编辑器 gcAutoCheck，11-28 回归）；
   // 离开 #/custom 或不在排版画布（生成中 / 成品页）时先收起、点不到（hold），回来时还没到时间就再出
   const undoT = new Map(); // 提示 id → 发出时的 hv
@@ -713,6 +721,7 @@
   A.ctUndo = () => { if (!C.past.length || C.stage !== 'edit') return false; C.future.push(JSON.stringify(C.doc)); restore(C.past.pop()); };
   A.ctRedo = () => { if (!C.future.length || C.stage !== 'edit') return false; C.past.push(JSON.stringify(C.doc)); restore(C.future.pop()); };
   function insertAt(m, idx) {
+    if (MODS[m].fixed || atLim(m)) { limToast(m); return null; }
     const g = C.doc.glob, o = MODS[m].opts[0];
     const b = mk(m, o, null, g);
     commit(() => { C.doc.blocks.splice(idx, 0, b); });
@@ -722,6 +731,7 @@
   }
   A.ctAdd = (m) => {
     if (dragged() || C.stage !== 'edit') return false;
+    if (MODS[m].fixed || atLim(m)) { limToast(m); return false; }
     const L = C.doc.blocks, s = selB();
     let idx = s && L.indexOf(s) >= 0 ? L.indexOf(s) + 1 : L.length;
     if (!(s && L.indexOf(s) >= 0)) { const f = L.findIndex((b) => b.m === 'footer'); if (f >= 0 && m !== 'footer') idx = f; }
@@ -1163,5 +1173,20 @@
     }
     window.render();
   }
+  // 已达上限的新增项：电脑悬停出提示（fixed 定位在该项右侧，不被左栏滚动区裁掉）；手机点一下出 toast（见 ctAdd）
+  let tipEl = null;
+  const tipOff = () => { if (tipEl) { tipEl.remove(); tipEl = null; } };
+  document.addEventListener('mouseover', (e) => {
+    const a = S.route === 'custom' && !mob() && e.target.closest && e.target.closest('.ct-add.is-max');
+    if (!a) { tipOff(); return; }
+    if (tipEl && tipEl.dataset.m === a.dataset.arg) return;
+    tipOff();
+    const r = a.getBoundingClientRect();
+    tipEl = document.createElement('div'); tipEl.className = 'ct-addtip'; tipEl.dataset.m = a.dataset.arg; tipEl.setAttribute('role', 'tooltip');
+    tipEl.innerHTML = `<b>${esc(t('ct/lim-max'))}</b><span>${esc(a.dataset.ctTip)}</span>`;
+    document.body.appendChild(tipEl);
+    tipEl.style.left = Math.round(r.right + 8) + 'px'; tipEl.style.top = Math.round(r.top + r.height / 2 - tipEl.offsetHeight / 2) + 'px';
+  });
+  window.AFTER_RENDER.push(tipOff);
   document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
 })();

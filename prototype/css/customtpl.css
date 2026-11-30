@@ -620,3 +620,14 @@ body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-s
 .ct-ta-hl { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; pointer-events: none; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; font-size: var(--fs-body); line-height: var(--lh-body); }
 .ct-ta-hl mark { color: transparent; background: var(--brand-subtle); border-radius: 3px; box-shadow: 0 0 0 2px var(--brand-subtle); animation: ct-hl-in .2s ease-out; }
 @keyframes ct-hl-in { from { background: transparent; box-shadow: none; } }
+
+/* ---------- 11-30 v4 新增模块上限（Figma 30/31/34/35）---------- */
+.ct-lim-hint { margin: -4px 0 var(--space-4); padding: 0 var(--space-8); }
+.ct-add .grow { flex: 1; min-width: 0; }
+.ct-add-n { flex: none; min-width: 32px; padding: 0 6px; height: 18px; border-radius: 9px; background: var(--bg-hover); color: var(--text-2); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.ct-add-max { flex: none; font-size: var(--fs-caption); color: var(--text-3); }
+.ct-add.is-max { cursor: not-allowed; opacity: .4; }
+.ct-add.is-max:hover { background: none; }
+.ct-mlib .ct-adds { grid-template-columns: 1fr; }
+.ct-addtip { position: fixed; z-index: 200; display: flex; align-items: center; gap: var(--space-8); max-width: 340px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-raised); border: var(--stroke-thin) solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); pointer-events: none; }
+.ct-addtip b { flex: none; color: var(--text); font-weight: 600; }
