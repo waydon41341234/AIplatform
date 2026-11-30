@@ -4,7 +4,7 @@
  * 对外：window.CT = { entry(where), pseg(...), match(doc, style), lastRequest, ... }；动作名统一 ct 前缀。
  * 结果选择规则（已和 Waydon 确认）：当前画布（顶部栏 + 可见内容区块 + 底部导航 + 悬浮层）的布局选项序列
  *   与 4 套起始线框比较：选项一致 1 分 / 个（多重集交集）+ 顺序一致再加 0.5 分 / 个（最长公共子序列），最高者胜；
- *   平分时看风格标签对应的配色（巴西绿 = A、白金 = B、暗夜绿 = C、清爽蓝 = D；不选标签按 A），再平分取靠前的。 */
+ *   平分时看风格标签对应的配色（深墨绿 = A、白金 = B、暗夜绿 = C、清爽蓝 = D；不选标签按 A），再平分取靠前的。 */
 (function () {
   const S = window.S, A = window.ACT, I = window.INP, t = window.t, esc = window.esc, ic = window.ic, num = window.num;
   const COST = 50, GEN_MS = 3200, REF_COST = 5; // REF_COST：参考图按当前结构生成提示词（11-30 Waydon 定 5 点）
@@ -75,7 +75,7 @@
   const STYLE_OF = { A: 'green', B: 'gold', C: 'night', D: 'blue' }; // 效果图本身的配色
   const resKey = (x, cs) => (!cs || cs === STYLE_OF[x] ? x : x + '-' + cs);
   // ---------- 风格标签（11-28 简化版，Figma 组件 AIF/StyleTag 66109:81570；默认提示词见 docs/ai-prompts.md）----------
-  // 标签 → 演示结果的配色版本：白金 = 香槟金版（B 原稿配色）、巴西绿 = 墨绿金版（A）、暗夜绿 = C、清爽蓝 = D；
+  // 标签 → 演示结果的配色版本：白金 = 香槟金版（B 原稿配色）、深墨绿 = 墨绿金版（A）、暗夜绿 = C、清爽蓝 = D；
   // 不选标签只写提示词（tag = null）→ 匹配到的版式用自己的原稿配色（resKey(x, null) = x）
   // 11-29 简化 v2：5 个设计风格（顺序同 Figma AIF/StyleTile 66199:27762）；经典蓝白 = 综合版1 自己的风格；11-30 v4 起结果页一律用真实模块图拼整页（realPage）
   const TAGS = { 'brazil-green': 'green', platinum: 'gold', 'night-green': 'night', 'fresh-blue': 'blue', classic: 'classic', custom: 'classic' }; // 11-30 v4 自定义（11 个色值自己配）：结果先用经典蓝白的真实模块图
@@ -592,11 +592,21 @@
   // 结果页（Figma N-D4 66204:29726 / N-M5 66207:119579）：直接下载 Figma 源文件，或进编辑器扣细节（细节放最后）；顶栏「切换风格」重选风格、改提示词
   // ---------- 11-30 v4 结果预览 = 真实模块图拼整页（assets/ct-real/classic/<布局>.webp，尺寸见同目录 index.json）----------
   // 内容模块图自带上下 10px 留白，按画布顺序 0 间距叠成 750 宽整页：顶部栏在最上、底部导航在最下、悬浮层叠在右下角；
-  // G4（94×916 左侧竖向分类栏）放左边，后面紧挨的游戏分区缩到剩下的宽度排在右侧。其他 4 个风格的真实图还没出，先都用经典蓝白这套
+  // G4（94×916 左侧竖向分类栏）放左边，后面紧挨的游戏分区缩到剩下的宽度排在右侧。每个风格用自己那套（realDir）
   const REAL = { T1: [750, 90], T2: [750, 90], T3: [750, 90], T4: [750, 90], BN1: [750, 159], BN2: [750, 126], X1: [98, 98], X2: [185, 172], B5: [750, 360], B6: [750, 241], B7: [750, 229], B8: [750, 166], N1: [750, 70], N2: [750, 70], N3: [750, 70], N4: [750, 70], M1: [750, 212], M2: [750, 160], M3: [750, 144], G1: [750, 142], G2: [750, 84], G3: [750, 284], G4: [94, 916], C1a: [750, 598], C1b: [750, 741], C2: [750, 231], C3: [750, 386], C4: [750, 566], C5: [750, 536], C6: [750, 786], P1: [750, 200], J1: [750, 120], J2: [750, 440], S1: [750, 84], R1: [750, 291], D1: [750, 452], D2: [750, 342], F1: [750, 343], F2: [750, 572], F3: [750, 528] };
-  const realSrc = (o) => `assets/ct-real/classic/${o}.webp`;
-  function realPage(d, z, alt) {
-    const im = (o, w) => { const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw; const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o)}" width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`; };
+  // 每个风格一套（assets/ct-real/<风格标签>/，同一套布局代号）：不选标签 / 自定义 → 经典蓝白。单文件只内嵌经典蓝白，其他风格引用相对路径（发布时附带）；
+  // 加载失败（单文件离线打开）→ 换回经典蓝白同一张（见下面的 error 监听，回退图在单文件里取内嵌数据）
+  const REAL_DIRS = ['classic', 'brazil-green', 'platinum', 'night-green', 'fresh-blue'];
+  const realDir = (tag) => (REAL_DIRS.includes(tag) ? tag : 'classic');
+  const realSrc = (o, dir = 'classic') => `assets/ct-real/${dir}/${o}.webp`;
+  document.addEventListener('error', (e) => {
+    const n = e.target; if (!n || n.tagName !== 'IMG' || !n.dataset || !n.dataset.ctFb) return;
+    const k = 'ct-real/classic/' + n.dataset.ctFb + '.webp'; delete n.dataset.ctFb;
+    n.src = (window.A_ && window.A_[k]) || 'assets/' + k;
+  }, true);
+  function realPage(d, z, alt, tag) {
+    const dir = realDir(tag);
+    const im = (o, w) => { const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw; const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`; };
     const vis = d.blocks.filter((b) => !b.hid && REAL[b.o]);
     let body = '';
     for (let k = 0; k < vis.length; k++) {
@@ -612,13 +622,13 @@
     }
     const f = d.fixed, bnH = REAL[f.bottomnav.o] ? REAL[f.bottomnav.o][1] : 0;
     const fl = f.float.hid || !REAL[f.float.o] ? '' : `<div class="ct-real-fl" style="bottom:${bnH + 24}px">${im(f.float.o)}</div>`;
-    return `<div class="ct-real" role="img" aria-label="${esc(alt)}" style="zoom:${z}">${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
+    return `<div class="ct-real" role="img" aria-label="${esc(alt)}" style="zoom:${z};background:${PAL[dir][CKEYS.indexOf('bg_1')]}">${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
   }
   const INCL = [['file-image-fill', 'ct/res-i-slices', 128], ['paint-brush-fill', 'ct/res-i-colors', 68], ['folder-fill', 'ct/res-i-comps', 42]];
   function resultView() {
     const r = C.res, m = mob(), rs = r.cs || STYLE_OF[r.x];
     const z = m ? (window.innerWidth - 34) / 750 : 0.5;
-    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }));
+    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }), r.tag);
     const wf = `<div class="wf-page" style="zoom:${z}">${pageHtml(r.doc || C.doc, { tags: true })}</div>`;
     const pill = `<span class="pill-tag ct-rpill">${esc(t('ct/res-style', { s: tagName(r.tag) }))}</span>`;
     const sw = `<button class="btn btn-secondary btn-sm ct-swbtn" data-act="ctSwitch">${ic('paint-brush-fill', 'ic-16')}${esc(t('ct/switch-style'))}</button>`;

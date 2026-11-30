@@ -187,7 +187,7 @@ Object.assign(window.I18N, {
   'ct/cmp-tags': ['风格标签', '風格標籤', 'Style tags', 'Thẻ phong cách'],
   'ct/cmp-tags-hint': ['点一下填入默认提示词，可直接用或再修改', '點一下填入預設提示詞，可直接用或再修改', 'Tap to fill in a default prompt — use it or edit it', 'Chạm để điền câu lệnh mặc định, dùng luôn hoặc sửa'],
   'ct/tag-platinum': ['白金', '白金', 'Platinum', 'Bạch kim'],
-  'ct/tag-brazil-green': ['巴西绿', '巴西綠', 'Brazil Green', 'Xanh Brazil'],
+  'ct/tag-brazil-green': ['深墨绿', '深墨綠', 'Deep Ink Green', 'Xanh mực đậm'],
   'ct/tag-night-green': ['暗夜绿', '暗夜綠', 'Night Green', 'Xanh đêm'],
   'ct/tag-fresh-blue': ['清爽蓝', '清爽藍', 'Fresh Blue', 'Xanh tươi mát'],
   // 不选标签只写提示词（结果用版式自己的原稿配色）：结果页 / 流水 / 编辑器「AI 成品」里代替标签名（Figma 未画，原型补）

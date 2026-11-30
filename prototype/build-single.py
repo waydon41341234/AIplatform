@@ -70,7 +70,7 @@ def data_uri(name):
 # 递归收集 assets（含 thumbs/ 子目录），key 是相对 assets/ 的路径
 # AI 风格模版 / Codex 21 套的 thumb.webp 只是 Figma 对照图，原型里卡片是实时渲染，不打进单文件（省 ~1.7MB）
 # 自定义模版 12 张配色版本整页图（~5.5MB）+ 经典蓝白结果图 result-classic.jpg 不内嵌，发布 Artifact 时作为附带文件 assets/custom-tpl/*.jpg
-# 11-30 v4：结果页改成真实模块图拼整页，只用 ct-real/classic/（其他风格的 ct-real/<风格>/ 接上之前不打进单文件）；result-classic.jpg 已不再引用
+# 11-30 v4：结果页改成真实模块图拼整页；单文件只内嵌 ct-real/classic/，其他风格 ct-real/<风格>/ 引用相对路径（发布时作为附带文件），加载不到时页面换回经典蓝白；result-classic.jpg 已不再引用
 SKIP = re.compile(r'^(ai-(tpl|codex)/[^/]+/thumb\.webp|custom-tpl/(result|banner)-[A-D]-\w+\.jpg|custom-tpl/result-classic\.jpg|ct-real/(?!classic/).+)$')
 assets = {p.relative_to(ROOT / 'assets').as_posix(): data_uri(p.relative_to(ROOT / 'assets').as_posix())
           for p in sorted((ROOT / 'assets').rglob('*')) if p.suffix in MIME and not SKIP.match(p.relative_to(ROOT / 'assets').as_posix())}
