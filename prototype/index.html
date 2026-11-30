@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/aidesign.css"> <!-- AD：AI 首页设计 -->
 <link rel="stylesheet" href="css/auth.css"> <!-- AU：未登录与登录 / 注册 -->
 <link rel="stylesheet" href="css/customtpl.css"> <!-- CT：自定义模版 -->
+<link rel="stylesheet" href="css/ct-ext.css"> <!-- CT：导出素材提示词（外部生图） -->
 </head>
 <body>
 <div id="app"></div>
@@ -38,6 +39,7 @@
 <script src="js/ct-specpack.js"></script> <!-- CT：普通定制规范包 normal-custom-v1（AI 一键生成每次附带） -->
 <script src="js/ct-modules.js"></script> <!-- CT：结果页实时模块（40 布局 × 5 风格，颜色跟 11 个色值；build 见文件头） -->
 <script src="js/customtpl.js"></script> <!-- CT：自定义模版 #/custom（依赖 core / home / editor） -->
+<script src="js/ct-ext.js"></script> <!-- CT：导出素材提示词 · 外部生图（依赖 customtpl 的 window.CT_X） -->
 <script src="js/auth.js"></script> <!-- AU：未登录与登录 / 注册（守卫各入口，必须最后加载） -->
 <script>
   /* 原型专用的快捷切换条（右下角，手机宽度隐藏），不属于平台界面。 */
