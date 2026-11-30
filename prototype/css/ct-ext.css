@@ -79,7 +79,7 @@
 .ct-x-chips { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .ct-x-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-6); border-radius: var(--radius-xs); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-caption); white-space: nowrap; }
 .ct-x-chip.is-brand { background: var(--brand-subtle); color: var(--brand); }
-.ct-x-pr { margin: 0; padding: var(--space-8) var(--space-12); border-radius: var(--radius-sm); background: var(--bg-sunken); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy; }
+.ct-x-pr { margin: 0; padding: var(--space-8) var(--space-12); border-radius: var(--radius-sm); background: var(--bg-sunken); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); white-space: normal; overflow-wrap: anywhere; cursor: copy; }
 .ct-x-warn { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-6); margin: 0; font-size: var(--fs-caption); color: var(--warning); }
 .ct-x-warn .ic { width: 14px; height: 14px; }
 .ct-x-warn .ct-link { color: var(--link); font-size: var(--fs-caption); }
