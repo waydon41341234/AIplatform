@@ -679,3 +679,4 @@ body.ct-resizing-w, body.ct-resizing-w * { cursor: col-resize !important; user-s
 .ct-real-fl { position: absolute; right: 24px; }
 .ct-cmp-pt { min-width: 0; }
 .ct-cmp-pt .ct-shint { margin: 2px 0 0; }
+.btn.is-locked { opacity: .45; cursor: not-allowed; }

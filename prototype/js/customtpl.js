@@ -378,6 +378,11 @@
   const ctSheet = (inner, cls = '', closeAct = 'ctClose') => { const st = still('s:' + cls); return `<div class="scrim${st}" data-act="${closeAct}"></div><div class="sheet ct-sheet ${cls}${st}" role="dialog"><div class="sheet-grab"></div>${inner}</div>`; };
   const ctDialog = (inner, cls = '', closeAct = 'ctClose') => { const st = still('d:' + cls); return `<div class="scrim${st}" data-act="${closeAct}"></div><div class="dialog ct-dlg ${cls}${st}" role="dialog">${inner}</div>`; };
   const pcLocked = () => !window.PC_OPEN;
+  // 11-30 Waydon：生成后「进入编辑器调整细节」先锁上（Figma V4-R1/R2）：按钮半透明 + 锁图标，点了提示「暂未开放」；开放时改成 true
+  window.CT_EDIT_OPEN = false;
+  const editLocked = () => !window.CT_EDIT_OPEN;
+  const editIc = () => ic(editLocked() ? 'lock-fill' : 'pencil-simple-fill', 'ic-16');
+  const editAttr = () => (editLocked() ? ' is-locked" aria-disabled="true' : '');
   function devSeg() {
     return `<div class="iseg" role="group">${[['h5', 'device-mobile', 'ed/device-h5'], ['pc', 'desktop', 'ed/device-pc']].map(([v, i, k]) => { const lk = v === 'pc' && pcLocked(); return `<button class="${v === 'h5' ? 'is-on' : ''}${lk ? ' is-locked' : ''}" data-act="ctDevice" data-arg="${v}" title="${esc(t(k))}" aria-label="${esc(t(k))}"${lk ? ' aria-disabled="true"' : ''}>${ic(i)}${lk ? `<span class="pc-lock" aria-hidden="true">${ic('lock-fill')}</span>` : ''}</button>`; }).join('')}</div>`;
   }
@@ -637,20 +642,20 @@
         <div class="ct-res-m" data-sk="ct-resm"><div class="seg ct-rseg">${[['ai', 'ct/res-tab-ai'], ['wf', 'ct/res-tab-wf']].map(([v, k]) => `<button class="seg-opt ${C.rtab === v ? 'is-on' : ''}" data-act="ctRTab" data-arg="${v}">${esc(t(k))}</button>`).join('')}</div>
         <div class="ct-rframe ${C.rtab === 'ai' ? 'is-img' : ''}" data-sk="ct-rframe-${C.rtab}">${C.rtab === 'ai' ? img : wf}</div>
         <div class="ct-rinfo caption muted">${resDot(r.tag, rs)}<span class="grow">${esc(tagName(r.tag))} · ${esc(t('ct/pts', { n: r.cost }))} · ${esc(t('ct/secs', { n: r.sec }))}</span><button class="ct-link" data-act="ctRegenGo">${ic('magic-wand', 'ic-16')}${esc(t('ct/regen-n', { n: COST }))}</button></div></div>
-        <div class="ct-rbar"><button class="btn btn-secondary" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit-m'))}</button><button class="btn btn-primary" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></div></div>${layers()}`;
+        <div class="ct-rbar"><button class="btn btn-secondary${editAttr()}" data-act="ctAdopt">${editIc()}${esc(t('ct/res-edit-m'))}</button><button class="btn btn-primary" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></div></div>${layers()}`;
     }
     const info = [['ct/i-style', `${resDot(r.tag, rs)}<b>${esc(tagName(r.tag))}</b>`], ['ct/i-cost', `<b>${esc(t('ct/pts', { n: r.cost }))}</b>`], ['ct/i-time', `<b>${esc(t('ct/secs', { n: r.sec }))}</b>`]];
     const incl = `<div class="ct-incl"><span class="caption muted">${esc(t('ct/res-incl'))}</span>${INCL.map(([i, k, n]) => `<span class="ct-incl-i">${ic(i, 'ic-16')}${esc(t(k, { n }))}</span>`).join('')}</div>`;
     return `<div class="ct ct-res"><header class="ct-top"><button class="ibtn ibtn-sm" data-act="ctResBack" title="${esc(t('ct/back-wf'))}" aria-label="${esc(t('ct/back-wf'))}">${ic('caret-left')}</button><b class="ct-name">${esc(t('ct/res-title'))}</b>${pill}${sw}<span class="spacer"></span>
-        <button class="btn btn-secondary btn-sm" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit'))}</button><button class="btn btn-primary btn-sm" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></header>
+        <button class="btn btn-secondary btn-sm${editAttr()}" data-act="ctAdopt">${editIc()}${esc(t('ct/res-edit'))}</button><button class="btn btn-primary btn-sm" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button></header>
       <div class="ct-res-body" data-sk="ct-resbody">
         <section class="ct-rcol"><div class="ct-rh"><b>${esc(t('ct/res-wf'))}</b><span class="caption faint">${esc(t('ct/res-wf-sub'))}</span></div><div class="ct-rframe" data-sk="ct-rwf">${wf}</div></section>
         <div class="ct-rarrow">${ic('arrow-right')}</div>
         <section class="ct-rcol"><div class="ct-rh"><b>${esc(t('ct/res-ai', { s: tagName(r.tag) }))}</b><span class="caption faint">${esc(t('ct/res-ai-sub'))}</span></div><div class="ct-rframe is-img is-on" data-sk="ct-rimg">${img}</div></section>
         <aside class="ct-rcard"><h3>${esc(t('ct/res-done'))}</h3>${info.map(([k, v]) => `<div class="ct-rrow"><span class="muted">${esc(t(k))}</span><span class="ct-rv">${v}</span></div>`).join('')}
           <hr class="ct-cmp-hr">${incl}
-          <button class="btn btn-primary btn-block" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button><button class="btn btn-secondary btn-block" data-act="ctAdopt">${ic('pencil-simple-fill', 'ic-16')}${esc(t('ct/res-edit'))}</button><button class="btn btn-outline btn-block" data-act="ctRegenGo">${ic('magic-wand', 'ic-16')}${esc(t('ct/regen-n', { n: COST }))}</button>
-          <p class="caption faint">${esc(t('ct/res-hint'))}</p></aside></div></div>${layers()}`;
+          <button class="btn btn-primary btn-block" data-act="ctDl">${ic('download-simple', 'ic-16')}${esc(t('ct/res-dl'))}</button><button class="btn btn-secondary btn-block${editAttr()}" data-act="ctAdopt">${editIc()}${esc(t('ct/res-edit'))}</button><button class="btn btn-outline btn-block" data-act="ctRegenGo">${ic('magic-wand', 'ic-16')}${esc(t('ct/regen-n', { n: COST }))}</button>
+          <p class="caption faint">${esc(t(editLocked() ? 'ct/res-hint-lk' : 'ct/res-hint'))}</p></aside></div></div>${layers()}`;
   }
   window.VIEWS.custom = function () {
     if (!C.doc) { C.doc = fromStart('blank'); C.picker = true; C.pickSeen = false; C.pick = 'A'; }
@@ -1131,6 +1136,7 @@
   A.ctResBack = () => { C.stage = 'edit'; C.sel = null; C.open = null; C.dlg = null; };
   A.ctRTab = (v) => { C.rtab = v; };
   A.ctAdopt = () => {
+    if (editLocked()) { const m = t('level/coming-soon'); S.toasts = S.toasts.filter((x) => x.msg !== m); window.toast(m, { info: true }); return false; }
     const r = C.res; if (!r) return false;
     const cs = r.cs || STYLE_OF[r.x], pal = { green: 'green', gold: 'gold', night: 'green', blue: 'blue', classic: 'blue' }[cs];
     const classic = r.tag === 'classic' || r.tag === 'custom'; // 经典蓝白 = 综合版1 真实模板，直接用编辑器里的「综合版1」（不挂成品切片）

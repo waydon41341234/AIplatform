@@ -301,6 +301,7 @@ Object.assign(window.I18N, {
   'ct/res-i-comps': ['组件 · {n} 个', '元件 · {n} 個', 'Components · {n}', 'Thành phần · {n}'],
   'ct/res-edit': ['进入编辑器调整细节', '進入編輯器調整細節', 'Fine-tune in editor', 'Chỉnh chi tiết trong trình sửa'],
   'ct/res-edit-m': ['进编辑器调整', '進編輯器調整', 'Fine-tune', 'Chỉnh sửa'],
+  'ct/res-hint-lk': ['满意就直接下载；编辑器调整细节暂未开放', '滿意就直接下載；編輯器調整細節暫未開放', 'Happy with it? Download now. Fine-tuning in the editor is coming soon.', 'Ưng ý thì tải ngay; chỉnh chi tiết trong trình biên tập sắp ra mắt.'],
   'ct/res-hint': ['满意就直接下载；想改某个模块，再进编辑器调整', '滿意就直接下載；想改某個模組，再進編輯器調整', 'Happy? Download now. Want tweaks? Open the editor', 'Ưng thì tải ngay; muốn sửa thì mở trình sửa'],
   'ct/file-name': ['自定义模版-首页-{s}.fig', '自訂模版-首頁-{s}.fig', 'custom-template-home-{s}.fig', 'mau-tuy-chinh-trang-chu-{s}.fig'],
   'ct/dl-toast': ['已开始下载 {f}', '已開始下載 {f}', 'Downloading {f}', 'Đang tải {f}'],
