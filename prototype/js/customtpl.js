@@ -53,16 +53,21 @@
   // ---------- 11-30 v4 模块提示词（Figma 26 提示词独立框）----------
   // 每个布局一段默认提示词（ct/mp-<布局>，经典蓝白描述）；业主改过才存在区块上（b.pr），没改过跟着布局 / 语言走；
   // 换布局：没改过 → 换成新布局的默认；改过 → 保留业主写的
-  const mpDef = (o) => t('ct/mp-' + o);
-  const mpOf = (b) => (typeof b.pr === 'string' ? b.pr : mpDef(b.o));
-  const mpHead = (o) => { const m = /^(.*?)(：|: )/.exec(mpDef(o)); return m ? m[0] : ''; }; // 默认提示词「：」前的抬头（汇总时行首已有模块 · 布局名，去掉不重复）
-  const mpBody = (b) => { const s = mpOf(b), h = mpHead(b.o); return h && s.startsWith(h) ? s.slice(h.length) : s; };
-  const colon = () => (/^zh/.test(window.S.lang) ? '：' : ': ');
-  const mpPre = (b) => `${modName(b.m)} · ${b.o} ${optName(b.o)}${colon()}`;
+  // 11-30 汇总改版：默认提示词里的颜色写成 {p}{c}{s}{a}{t}（主色 / 卡片底 / 浅底 / 点缀 / 文字），按当前风格换成该风格的叫法（ct/cw-<风格>），
+  // 所以换风格时没改过的模块提示词跟着换色；业主改过的（b.pr）原样保留
+  const cwOf = (tag) => t('ct/cw-' + (tag && window.I18N['ct/cw-' + tag] ? tag : 'classic')).split('|');
+  const fillCw = (s, tag) => s.replace(/\{([pcsat])\}/g, (x, r) => cwOf(tag)['pcsat'.indexOf(r)] || '');
+  const mpDef = (o, tag = C.tag) => fillCw(t('ct/mp-' + o), tag);
+  const mpOf = (b, tag) => (typeof b.pr === 'string' ? b.pr : mpDef(b.o, tag));
+  // 提示词开头的模块名（「顶部栏 Logo+登录注册 · 750×90：…」）在汇总里已经是段标题，正文去掉它：返回 [去掉的开头, 正文]
+  const mpSplit = (s, m) => { const n = modName(m); if (!s.startsWith(n)) return ['', s]; const r = s.slice(n.length).replace(/^[\s,，、]+/, ''); return [s.slice(0, s.length - r.length), r]; };
+  const mpBody = (b, tag) => mpSplit(mpOf(b, tag), b.m)[1];
+  const brk = (x) => (/^zh/.test(window.S.lang) ? `【${x}】` : `[${x}]`);
   // 汇总顺序 = 画布顺序：顶部栏 → 可见内容区块 → 底部导航 → 悬浮层
   const mpBlocks = (d) => [d.fixed.topbar].concat(d.blocks.filter((b) => !b.hid), [d.fixed.bottomnav], d.fixed.float.hid ? [] : [d.fixed.float]);
-  const mpSecHead = () => t('ct/mp-sec');
-  const mpSection = (d) => [mpSecHead()].concat(mpBlocks(d).map((b) => mpPre(b) + mpBody(b))).join('\n');
+  // 每段标题 = 左栏模块名（不用 T1 / G4 这类代号）；同一种模块放了两个 → 第二个标「模块名 2」
+  function mpTitles(d) { const n = {}; return mpBlocks(d).map((b) => { n[b.m] = (n[b.m] || 0) + 1; return { b, title: brk(modName(b.m) + (n[b.m] > 1 ? ' ' + n[b.m] : '')) }; }); }
+  const mpSection = (d, tag) => mpTitles(d).map(({ b, title }) => title + '\n' + mpBody(b, tag)).join('\n\n');
 
   // ---------- 配色版本（演示结果用现成整页图：4 版式 × 4 配色，Figma 04 配色版本页；生成中画布按它逐块上色）----------
   const STYLES = {
@@ -98,7 +103,7 @@
   const normHex = (v) => { const m = HEX_RE.exec(String(v || '').trim()); if (!m) return null; let h = m[1]; if (h.length === 3) h = h.replace(/./g, (c) => c + c); return '#' + h.toUpperCase(); };
   const PMAX = 6000; // 提示词上限（11-29 起默认提示词是整段结构化长文，见 docs/ai-prompts.md「5 套风格提示词」；11-30 v4 整段 = 风格提示词 + 【模块提示词】汇总，放宽到 6000）
   const MPMAX = 300; // 单个模块提示词上限
-  const PROMPT_VER = 'ct-style-v2';
+  const PROMPT_VER = 'ct-style-v3'; // v3（11-30）：风格提示词只留整体视觉 + 材质语言，模块结构改由【模块名】分段汇总
   const okTag = (k) => (TAGS[k] ? k : null);
   const tagName = (k) => t(k ? 'ct/tag-' + k : 'ct/tag-none');
   const defPrompt = (k) => (k ? t('ct/prompt-' + k) : '');
@@ -205,20 +210,28 @@
   const edited = () => C.prompt.trim() !== '' && C.prompt !== defPrompt(C.tag); // 有字且和当前标签默认不同（没标签时有字就算）
   // 整段提示词 = 风格提示词（C.prompt，标签默认 / 业主写的）+ 【模块提示词】（按画布实时汇总，见 mpSection）
   const ctxDoc = () => (C.stage === 'result' && C.res && C.res.doc ? C.res.doc : C.doc);
-  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return (st ? st + '\n' : '') + mpSection(d || ctxDoc()) + (PAL[tag] ? '\n' + colLine(tag) : ''); };
+  // 整段（11-30 上下结构，Figma V4-D1 66251:79404）：【整体风格 · 风格名】+ 风格提示词 → 每个模块一段【模块名】+ 具体结构 → 【全局约束】→ 【色值】，段与段空一行
+  const styleHead = (tag) => (tag ? t('ct/agg-style', { s: tagName(tag) }) : t('ct/agg-style0'));
+  const consPart = (tag) => t('ct/cons-sec') + '\n' + t('ct/cons-' + (tag && window.I18N['ct/cons-' + tag] ? tag : 'custom'));
+  const joinPrompt = (sty, d, tag = C.tag) => { const st = (sty || '').replace(/\s+$/, ''); return [styleHead(tag) + (st ? '\n' + st : ''), mpSection(d || ctxDoc(), tag), consPart(tag)].concat(PAL[tag] ? [colLine(tag)] : []).join('\n\n'); };
   const fullPrompt = (d) => joinPrompt(C.prompt, d);
-  // 去掉整段里的【模块提示词】（及之后），只留风格部分（旧结果存的是整段）
-  const SEC_HEADS = () => (window.I18N['ct/mp-sec'] || []).concat(window.I18N['ct/col-sec'] || []);
+  // 从整段里取回风格部分：去掉第一行【整体风格…】，到第一个单独成行的段标题为止（风格提示词自己的【整体视觉】【材质语言】不算；旧结果的【模块提示词】也在这里截掉）
+  const STY_SECS = ['整体视觉', '整體視覺', '材质语言', '材質語言'];
+  const isHead = (ln) => /^(【[^】]+】|\[[^\]]+\])$/.test(ln.trim());
+  const isStyleHead = (ln) => (window.I18N['ct/agg-style0'] || []).some((h) => ln.startsWith(h.slice(0, -1)));
   function stylePart(v) {
-    let i = -1;
-    SEC_HEADS().forEach((h) => { const k = v.indexOf(h); if (k >= 0 && (i < 0 || k < i)) i = k; });
-    return (i < 0 ? v : v.slice(0, i)).replace(/\s+$/, '');
+    const ls = String(v || '').split('\n');
+    if (ls.length && isStyleHead(ls[0])) ls.shift();
+    const i = ls.findIndex((ln) => isHead(ln) && !STY_SECS.includes(ln.trim().slice(1, -1)));
+    const old = ls.findIndex((ln) => (window.I18N['ct/col-sec'] || []).some((h) => ln.startsWith(h))); // 11-30 前的整段：【色值】和数值同一行
+    const cut = [i, old].filter((x) => x >= 0); const k = cut.length ? Math.min(...cut) : -1;
+    return (k < 0 ? ls : ls.slice(0, k)).join('\n').replace(/^\s+|\s+$/g, '');
   }
   const colOf = (tag, k) => ((C.cols[tag] || {})[k]) || PAL[tag][CKEYS.indexOf(k)];
   const colsOf = (tag) => { const o = {}; CKEYS.forEach((k) => { o[k] = colOf(tag, k); }); return o; };
   const colEdited = (tag) => !!(C.cols[tag] && Object.keys(C.cols[tag]).length);
   function setCol(tag, k, hex) { const c = (C.cols[tag] = C.cols[tag] || {}); if (hex === PAL[tag][CKEYS.indexOf(k)]) delete c[k]; else c[k] = hex; if (!Object.keys(c).length) delete C.cols[tag]; }
-  const colLine = (tag) => t('ct/col-sec') + CKEYS.map((k) => `${k} ${colOf(tag, k)}`).join(' · ');
+  const colLine = (tag) => t('ct/col-sec') + '\n' + CKEYS.map((k) => `${k} ${colOf(tag, k)}`).join(' · ');
   const canGo = () => (!!C.tag || C.prompt.trim() !== '') && fullPrompt().length <= PMAX;
   let savedSnap = '';
   window.AFTER_RENDER.push(() => {
@@ -462,7 +475,7 @@
       <button class="ct-chip ${C.spec ? 'is-on' : ''}" data-act="ctSpec" aria-expanded="${C.spec}" aria-haspopup="dialog">${ic('cube-fill')}<span class="ellipsis">${esc(t('ct/spec-chip'))}</span>${ic('caret-down', 'ct-chev')}</button></div>
       ${ref ? refCard() : ''}
       <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
-        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
+        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-refbtn" data-act="ctCopy">${ic('copy', 'ic-16')}${esc(t('ct/copy'))}</button><button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
       ${ref ? `<div class="ct-ta-handle" data-ct-grip role="separator" aria-orientation="horizontal" aria-label="${esc(t('ct/resize-tip'))}" title="${esc(t('ct/resize-tip'))}"><i></i></div>` : ''}
       ${C.spec && !m ? specPop() : ''}</div>`;
   }
@@ -998,18 +1011,32 @@
     const comp = !!(e && e.isComposing); // 输入法拼写中：不截字，拼写结束（compositionend）再处理
     let sty = stylePart(v);
     if (!comp && sty.length > PMAX) sty = sty.slice(0, PMAX);
-    const d = ctxDoc(), h = mpSecHead(), k = v.indexOf(h);
-    if (k >= 0 && d) {
-      const lines = v.slice(k + h.length).split('\n');
-      mpBlocks(d).forEach((b) => {
-        const pre = mpPre(b), ln = lines.find((x) => x.startsWith(pre)); if (ln == null) return;
-        const body = ln.slice(pre.length).slice(0, MPMAX); if (body === mpBody(b)) return;
-        const full = mpHead(b.o) + body;
+    const d = ctxDoc();
+    if (d) {
+      const lines = v.split('\n');
+      mpTitles(d).forEach(({ b, title }) => {
+        const k = lines.indexOf(title); if (k < 0) return;
+        const seg = []; for (let j = k + 1; j < lines.length && lines[j].trim() !== '' && !isHead(lines[j]); j++) seg.push(lines[j]);
+        const body = seg.join('\n').slice(0, MPMAX); if (body === mpBody(b)) return;
+        const full = mpSplit(mpOf(b), b.m)[0] + body;
         if (full === mpDef(b.o)) delete b.pr; else b.pr = full;
       });
     }
     C.prompt = sty; C.auto = !!C.tag && sty === defPrompt(C.tag);
     cmpSync();
+    return false;
+  };
+  // 复制整段提示词（Figma AIF/PromptFooter「复制」）：剪贴板不可用时退回 execCommand，再不行就选中文字让业主自己复制
+  A.ctCopy = () => {
+    const ta = document.getElementById('ct-prompt'), tx = ta ? ta.value : fullPrompt();
+    const ok = () => window.toast(t('ct/copied'));
+    const fallback = () => {
+      let done = false;
+      try { const x = document.createElement('textarea'); x.value = tx; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(x); x.select(); done = document.execCommand('copy'); x.remove(); } catch (e) { done = false; }
+      if (done) { ok(); return; }
+      window.toast(t('ct/copy-fail'), { info: true }); if (ta) { ta.focus(); ta.select(); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(tx).then(ok, fallback); else fallback();
     return false;
   };
   document.addEventListener('focusout', (e) => { const el = e.target; if (S.route !== 'custom' || !el) return; if (el.id === 'ct-prompt' && el.value !== fullPrompt()) { el.value = fullPrompt(); hlSync(); } if (el.id === 'ct-mp') mpEditId = null; });
@@ -1037,13 +1064,14 @@
   function hlSync() {
     const ta = document.getElementById('ct-prompt'), mr = document.querySelector('[data-ct-hl]');
     if (!ta || !mr) return;
-    const d = ctxDoc(), b = hl && d && mpBlocks(d).find((x) => x.id === hl.id);
-    const v = ta.value, line = b ? mpPre(b) + mpBody(b) : '', i = line ? v.indexOf(line) : -1;
+    // 高亮：刚改的那段（约 2 秒）；平时 = 左栏 / 画布当前选中的模块那段（Figma 选中模块段淡蓝底）
+    const d = ctxDoc(), id = hl ? hl.id : C.stage === 'edit' && (C.open || C.sel), e = id && d && mpTitles(d).find((x) => x.b.id === id);
+    const v = ta.value, line = e ? e.title + '\n' + mpBody(e.b) : '', i = line ? v.indexOf(line) : -1;
     mr.style.width = ta.clientWidth + 'px';
     if (i < 0) { mr.textContent = ''; return; }
     mr.innerHTML = esc(v.slice(0, i)) + '<mark>' + esc(line) + '</mark>' + esc(v.slice(i + line.length)) + '\n';
     const mk = mr.querySelector('mark');
-    if (hl.scroll && mk) { hl.scroll = false; const top = mk.offsetTop, bot = top + mk.offsetHeight; if (top < ta.scrollTop || bot > ta.scrollTop + ta.clientHeight) ta.scrollTop = Math.max(0, top - ta.clientHeight / 3); }
+    if (hl && hl.scroll && mk) { hl.scroll = false; const top = mk.offsetTop, bot = top + mk.offsetHeight; if (top < ta.scrollTop || bot > ta.scrollTop + ta.clientHeight) ta.scrollTop = Math.max(0, top - ta.clientHeight / 3); }
     mr.scrollTop = ta.scrollTop;
   }
   document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'ct-prompt') { const mr = document.querySelector('[data-ct-hl]'); if (mr) mr.scrollTop = e.target.scrollTop; } }, true);
