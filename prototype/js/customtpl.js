@@ -416,7 +416,7 @@
     const box = (h, inner) => `<div class="ct-ddbox"><div class="ct-ddh">${esc(h)}</div>${inner}</div>`;
     // 11-30 v4：布局框上面单独一个「默认提示词 · 可编辑」框（间距 8）
     const ed = typeof b.pr === 'string';
-    const mp = `<div class="ct-ddbox ct-mpbox"><div class="ct-ddh ct-mph"><label class="grow" for="ct-mp">${esc(t('ct/mp-label'))}</label><button class="ct-mpreset" data-act="ctModPrReset" data-ct-mpreset ${ed ? '' : 'hidden'}>${ic('arrow-counter-clockwise', 'ic-12')}${esc(t('ct/mp-reset'))}</button></div><textarea id="ct-mp" class="ct-mpta" data-input="ctModPr" data-sk="ct-mp-${b.id}" rows="3" maxlength="${MPMAX}">${esc(mpOf(b))}</textarea></div>`;
+    const mp = `<div class="ct-ddbox ct-mpbox"><div class="ct-ddh ct-mph"><label class="grow" for="ct-mp">${esc(t('ct/mp-label'))}</label><button class="ct-mpreset" data-act="ctModPrReset" data-ct-mpreset ${ed ? '' : 'hidden'}>${ic('arrow-counter-clockwise', 'ic-12')}${esc(t('ct/mp-reset'))}</button>${copyBtn('ctCopyMp', 'is-sm')}</div><textarea id="ct-mp" class="ct-mpta" data-input="ctModPr" data-sk="ct-mp-${b.id}" rows="3" maxlength="${MPMAX}">${esc(mpOf(b))}</textarea></div>`;
     if (b.m !== 'zone') return `<div class="ct-dd">${mp}${box(t('ct/dd-layouts', { m: modName(b.m), n: MODS[b.m].opts.length }), `<div class="ct-ddgrid">${MODS[b.m].opts.map(opt).join('')}</div>`)}</div>`;
     const cs = cardOf(b), os = CARD_OPTS[cs];
     const cards = CARDS.map((x) => `<button class="ct-ddcard ${cs === x ? 'is-on' : ''}" data-act="ctCard" data-arg="${x}" aria-pressed="${cs === x}"><span class="th">${cardMini(x)}</span><b class="ellipsis">${esc(cardName(x))}</b><small class="ellipsis">${esc(t('game-card/upload-size/' + CARDS.indexOf(x)))}</small></button>`).join('');
@@ -474,8 +474,8 @@
     return `<div class="ct-sec ct-cmp-pr"><div class="ct-cmp-ph"><div class="grow ct-cmp-pt"><label class="ct-lab" for="ct-prompt">${esc(t('ct/cmp-prompt'))}</label><p class="caption faint ct-shint">${esc(t(mob() ? 'ct/mp-agg-m' : 'ct/mp-agg'))}</p></div>
       <button class="ct-chip ${C.spec ? 'is-on' : ''}" data-act="ctSpec" aria-expanded="${C.spec}" aria-haspopup="dialog">${ic('cube-fill')}<span class="ellipsis">${esc(t('ct/spec-chip'))}</span>${ic('caret-down', 'ct-chev')}</button></div>
       ${ref ? refCard() : ''}
-      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}><div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
-        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-refbtn" data-act="ctCopy">${ic('copy', 'ic-16')}${esc(t('ct/copy'))}</button><button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
+      <div class="ct-ta" ${ref && C.taH ? `style="height:${C.taH}px"` : ''}>${copyBtn('ctCopy')}<div class="ct-ta-in"><div class="ct-ta-hl" data-ct-hl aria-hidden="true"></div><textarea id="ct-prompt" data-input="ctPrompt" data-sk="ct-prompt" placeholder="${esc(t('ct/cmp-prompt-ph'))}" ${C.ref && C.ref.st === 'read' && ref ? 'readonly' : ''}>${esc(fullPrompt())}</textarea></div>
+        <div class="ct-ta-bar">${ref ? `<button class="ct-refbtn" data-act="ctRefPick">${ic('upload-simple', 'ic-16')}${esc(t('ct/ref-btn'))}</button>` : ''}<button class="ct-restore" data-act="ctRestore" data-ct-restore ${showRestore() ? '' : 'hidden'}>${ic('arrow-counter-clockwise')}${esc(t('ct/cmp-restore'))}</button><span class="grow"></span><span class="ct-cnt ${n >= PMAX ? 'is-max' : ''}" data-ct-cnt>${num(n)}/${num(PMAX)}</span>${ref ? `<span class="ct-grip" data-ct-grip title="${esc(t('ct/resize-tip'))}" aria-hidden="true">${ic('dots-six-vertical', 'ic-16')}</span>` : ''}</div></div>
       ${ref ? `<div class="ct-ta-handle" data-ct-grip role="separator" aria-orientation="horizontal" aria-label="${esc(t('ct/resize-tip'))}" title="${esc(t('ct/resize-tip'))}"><i></i></div>` : ''}
       ${C.spec && !m ? specPop() : ''}</div>`;
   }
@@ -1027,9 +1027,12 @@
     return false;
   };
   // 复制整段提示词（Figma AIF/PromptFooter「复制」）：剪贴板不可用时退回 execCommand，再不行就选中文字让业主自己复制
-  A.ctCopy = () => {
-    const ta = document.getElementById('ct-prompt'), tx = ta ? ta.value : fullPrompt();
-    const ok = () => window.toast(t('ct/copied'));
+  // 蓝色复制按钮（Figma AIF/CopyBtn 66273:8156）：提示词框右上角 / 左栏模块提示词框标题行右侧
+  function copyBtn(act, cls = '') { return `<button class="ct-copy ${cls}" data-act="${act}" title="${esc(t('ct/copy'))}">${ic('copy', 'ic-16')}<span>${esc(t('ct/copy'))}</span></button>`; }
+  A.ctCopyMp = () => { const b = openB(); return b ? copyText(mpOf(b), document.getElementById('ct-mp'), 'ct/copied-mp') : false; };
+  A.ctCopy = () => { const ta = document.getElementById('ct-prompt'); return copyText(ta ? ta.value : fullPrompt(), ta, 'ct/copied'); };
+  function copyText(tx, ta, msg) {
+    const ok = () => window.toast(t(msg));
     const fallback = () => {
       let done = false;
       try { const x = document.createElement('textarea'); x.value = tx; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(x); x.select(); done = document.execCommand('copy'); x.remove(); } catch (e) { done = false; }
