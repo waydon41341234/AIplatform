@@ -604,13 +604,23 @@
   const realDir = (tag) => (REAL_DIRS.includes(tag) ? tag : 'classic');
   const realSrc = (o, dir = 'classic') => `assets/ct-real/${dir}/${o}.webp`;
   document.addEventListener('error', (e) => {
-    const n = e.target; if (!n || n.tagName !== 'IMG' || !n.dataset || !n.dataset.ctFb) return;
+    const n = e.target; if (!n || n.tagName !== 'IMG') return;
+    if (n.closest && n.closest('.ctl')) { n.style.visibility = 'hidden'; return; } // 实时模块的素材缺失（单文件离线打开其他风格）→ 只留空位，不显示破图
+    if (!n.dataset || !n.dataset.ctFb) return;
     const k = 'ct-real/classic/' + n.dataset.ctFb + '.webp'; delete n.dataset.ctFb;
     n.src = (window.A_ && window.A_[k]) || 'assets/' + k;
   }, true);
-  function realPage(d, z, alt, tag) {
-    const dir = realDir(tag);
-    const im = (o, w) => { const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw; const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`; };
+  // 11-30 v5：有实时模块（js/ct-modules.js，40 个布局 × 5 个风格的网页组件）就按当前 11 个色值现场渲染——改哪个色就变哪里；
+  // 某个布局没有组件时才退回上面的模块图。自定义 = 经典蓝白的组件 + 自定义的色值。cols = 生成时的色值快照（结果里存的），没有就用当前色值
+  const liveOk = (dir, o) => !!(window.CT_MODS && window.CT_MODS.has(dir, o));
+  function realPage(d, z, alt, tag, cols) {
+    const dir = realDir(tag), ctag = PAL[tag] ? tag : 'classic';
+    const live = liveOk(dir, 'T1');
+    const im = (o, w) => {
+      const [iw, ih] = REAL[o] || [750, 0]; const ww = w || iw;
+      if (live && liveOk(dir, o)) return window.CT_MODS.mod(dir, o, ih, ww !== iw ? ww / iw : 0);
+      const hh = Math.round((ih * ww) / iw); return `<img src="${realSrc(o, dir)}" ${dir === 'classic' ? '' : `data-ct-fb="${o}"`} width="${ww}" height="${hh}" style="width:${ww}px;height:${hh}px" alt="" decoding="async">`;
+    };
     const vis = d.blocks.filter((b) => !b.hid && REAL[b.o]);
     let body = '';
     for (let k = 0; k < vis.length; k++) {
@@ -626,13 +636,15 @@
     }
     const f = d.fixed, bnH = REAL[f.bottomnav.o] ? REAL[f.bottomnav.o][1] : 0;
     const fl = f.float.hid || !REAL[f.float.o] ? '' : `<div class="ct-real-fl" style="bottom:${bnH + 24}px">${im(f.float.o)}</div>`;
-    return `<div class="ct-real" role="img" aria-label="${esc(alt)}" style="zoom:${z};background:${PAL[dir][CKEYS.indexOf('bg_1')]}">${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
+    const col = (k) => (cols && normHex(cols[k])) || colOf(ctag, k);
+    const st = live ? `${window.CT_MODS.vars(dir, col)};background:${col('bg_1')}` : `background:${PAL[dir][CKEYS.indexOf('bg_1')]}`;
+    return `<div class="ct-real${live ? ` ctl ctl-${dir}` : ''}" role="img" aria-label="${esc(alt)}" style="zoom:${z};${st}">${live ? window.CT_MODS.css(dir) : ''}${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
   }
   const INCL = [['file-image-fill', 'ct/res-i-slices', 128], ['paint-brush-fill', 'ct/res-i-colors', 68], ['folder-fill', 'ct/res-i-comps', 42]];
   function resultView() {
     const r = C.res, m = mob(), rs = r.cs || STYLE_OF[r.x];
     const z = m ? (window.innerWidth - 34) / 750 : 0.5;
-    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }), r.tag);
+    const img = realPage(r.doc || C.doc, z, t('ct/res-ai', { s: tagName(r.tag) }), r.tag, r.cols);
     const wf = `<div class="wf-page" style="zoom:${z}">${pageHtml(r.doc || C.doc, { tags: true })}</div>`;
     const pill = `<span class="pill-tag ct-rpill">${esc(t('ct/res-style', { s: tagName(r.tag) }))}</span>`;
     const sw = `<button class="btn btn-secondary btn-sm ct-swbtn" data-act="ctSwitch">${ic('paint-brush-fill', 'ic-16')}${esc(t('ct/switch-style'))}</button>`;
@@ -1109,7 +1121,7 @@
       C.gen.p = Math.min(1, (Date.now() - C.gen.t0) / GEN_MS);
       if (C.gen.p >= 1) {
         const { mr, cs } = pick();
-        const r = { x: mr.x, pct: mr.pct, tag, cs, prompt: req.prompt, sp: req.stylePrompt, cost: COST, sec: Math.max(1, Math.round((Date.now() - C.gen.t0) / 1000)), doc, at: Date.now() };
+        const r = { x: mr.x, pct: mr.pct, tag, cs, cols: req.colors || null, prompt: req.prompt, sp: req.stylePrompt, cost: COST, sec: Math.max(1, Math.round((Date.now() - C.gen.t0) / 1000)), doc, at: Date.now() };
         C.res = Object.assign({ req }, r);
         C.last = r; // 存本地的不带请求（规范包全文），请求看 CT.lastRequest
         C.gen = null; C.stage = 'result'; C.rtab = 'ai';
