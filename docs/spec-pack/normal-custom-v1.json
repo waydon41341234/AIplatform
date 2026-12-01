@@ -6,7 +6,7 @@
     "en": "Standard custom spec",
     "vi": "Quy chuẩn tùy chỉnh tiêu chuẩn"
   },
-  "status": "draft-2026-11-28",
+  "status": "draft-2026-12-01",
   "attachMode": "always",
   "ownerEditable": false,
   "source": {
@@ -62,45 +62,47 @@
     },
     {
       "id": "midNav.message",
-      "label": "中部导航 · 消息中心",
+      "label": "中部导航 · 消息类",
       "formats": ["PNG", "SVG"],
       "width": 80,
       "height": 70,
       "required": true,
       "canUseDefault": true,
       "count": 4,
-      "names": ["消息-已读", "消息-未读", "公告", "通知"]
+      "names": ["消息已读", "消息未读", "公告", "通知"]
     },
     {
-      "id": "midNav.optional",
-      "label": "中部导航 · 自选功能图标",
+      "id": "midNav.feature",
+      "label": "中部导航 · 功能图标",
       "formats": ["PNG", "SVG"],
       "width": 80,
       "height": 70,
-      "required": false,
-      "count": 52,
+      "required": true,
+      "canUseDefault": true,
+      "count": 35,
       "names": [
         "稽核", "投注记录", "安全中心", "利息宝", "VIP", "客服", "任务", "返水", "存款", "提现", "APP下载", "信用借款", "分享赚钱", "收藏",
         "最近", "试玩", "客服代充", "立即分享", "待领取", "领取记录", "账户明细", "提现管理", "有奖反馈", "找回余额", "优惠", "个人资料", "个人报表", "语言",
-        "更多", "搜索", "公积金", "自我禁止", "找到我们", "赛事资讯", "我的记录", "发现", "盲盒抽奖", "金融SVIP", "幸运抽奖", "幸运转盘", "吃瓜网（中文）", "折扣券",
-        "商城", "我的战绩", "软件推荐", "推荐WS浏览器", "NO钱包", "LINE", "脸书", "谷歌", "TG", "Zalo"
+        "更多", "搜索", "公积金", "自我禁止", "找到我们", "赛事资讯", "我的记录"
       ],
-      "note": "规范原文：以下自选功能图标可不提供设计。原稿里「推荐WS浏览器」和「NO钱包」两个标签叠在同一格，两个都列出"
+      "note": "12-01 与 Figma 规范包面板（ct/spec2-v-midnav）对齐：中部导航共 39 个（消息类 4 + 功能图标 35），全部必须；彩色、品牌图标用默认"
     },
     {
       "id": "bottomNav",
-      "label": "底部导航（默认状态）",
+      "label": "底部导航（选中 / 未选中两态）",
       "formats": ["PNG", "SVG"],
       "width": 70,
       "height": 70,
       "required": true,
       "canUseDefault": true,
-      "count": 32,
+      "count": 21,
+      "states": ["default", "active"],
+      "imageCount": 42,
       "names": [
         "首页", "优惠", "我的", "客服", "VIP", "利息宝", "任务", "返水", "提现", "存款", "注册", "登录", "APP下载", "立即分享", "信用借款",
-        "分享赚钱", "收藏", "最近", "试玩", "赛事资讯", "我的记录", "朋友圈", "盲盒抽奖", "金融SVIP", "幸运抽奖", "幸运转盘", "吃瓜网（中文）", "折扣券", "商城", "我的战绩",
-        "软件推荐", "WS浏览器"
-      ]
+        "分享赚钱", "收藏", "最近", "试玩", "赛事资讯", "我的记录"
+      ],
+      "note": "12-01 与 Figma 规范包面板（ct/spec2-v-bottomnav）对齐：21 个 × 选中 / 未选中两态 = 42 张，全部必须"
     }
   ],
   "gameCards": {
@@ -128,8 +130,8 @@
     }
   },
   "colors": {
-    "max": 11,
-    "rule": "不能超出 11 个色值。只给这 11 个角色定色（10 个基础色 + 规则 Key text_primary）；neutral_3 先用平台默认 #CCCCCC（待确认）；其余 56 个规则 Key 按 docs/theme-keys.md 的引用规则自动推出",
+    "max": 12,
+    "rule": "不能超出 12 个色值。只给这 12 个角色定色（11 个基础色 + 规则 Key text_primary；12-01 加 home_bg 首页背景色，默认 = bg_1）；neutral_3 先用平台默认 #CCCCCC（待确认）；其余 56 个规则 Key 按 docs/theme-keys.md 的引用规则自动推出",
     "entries": [
       { "role": "主题色值", "key": "primary", "usage": "需要特别强调突出的文字、按钮和图标" },
       { "role": "主级色值", "key": "lead", "usage": "重要级文字信息、内容标题信息" },
@@ -137,6 +139,7 @@
       { "role": "较弱色值", "key": "neutral_2", "usage": "辅助、次级的文字信息，不可点击按钮" },
       { "role": "描边色值", "key": "border", "usage": "分割线、跳转箭头、隐藏密码" },
       { "role": "背景色值", "key": "bg_1", "usage": "页面通用背景色" },
+      { "role": "首页背景色", "key": "home_bg", "usage": "首页整页背景，可以和页面通用背景不同", "default": "bg_1" },
       { "role": "底板色值", "key": "bg_2", "usage": "底板色" },
       { "role": "辅助色 01", "key": "accent_1", "usage": "成功、完成、领取等肯定类标识" },
       { "role": "辅助色 02", "key": "accent_2", "usage": "删除、错误、严重警告等否定类标识" },

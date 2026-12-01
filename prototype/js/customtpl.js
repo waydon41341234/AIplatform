@@ -573,8 +573,24 @@
     return `${head}<div class="ct-pzones">${zones}</div><div class="ct-pfoot"><span class="caption muted">${esc(t('ct/pick-sel', { s: stName(C.pick), n: modCount(startDoc(C.pick)) }))}</span><span class="grow"></span><button class="btn btn-secondary" data-act="ctPickClose">${esc(t('confirm/cancel'))}</button><button class="btn btn-primary" data-act="ctStart">${esc(t('ct/pick-go'))}</button></div>`;
   }
   // 规范包（Figma 组件 AIF/SpecPackChip 66109:81583 · SpecPackPanel 66110:81628）：电脑 = 芯片下方弹层（内部滚动），手机 = 叠在上面的底部面板
-  const SPEC_ROWS = ['pages', 'canvas', 'logo', 'banner', 'icons', 'colors', 'fonts', 'lang'];
-  const specRows = () => `<div class="ct-spec-rows">${SPEC_ROWS.map((k) => `<div class="ct-spec-row"><span class="k">${esc(t('ct/spec-k-' + k))}</span><span class="v">${esc(t('ct/spec-v-' + k))}</span></div>`).join('')}</div>`;
+  // 12-01 改版：7 组（页面与画布 / LOGO 与 Banner / 切图 / 游戏卡片表格 / 12 个基础色 / 字号 / 多语言），文案 ct/spec2-*；行标题 = 次要文字色，值 = 主文字色
+  const S2 = (k) => esc(t('ct/spec2-' + k));
+  const SPEC_KV = { g1: ['pages', 'h5', 'pc', 'format'], g2: ['logo', 'banner'], g3: ['gametype', 'midnav', 'bottomnav'], g7: ['multi', 'single'] };
+  // 游戏卡片：样式 | 卡片 | 推荐角标 | 收藏 | 兜底图标（'-' = 无，'crop' = 按原图裁切）
+  const SPEC_CARDS = [['square', '180x180', '54x40', '50x50', '180x180'], ['long', '520x203', '-', '-', '203x203'], ['euro', '300x400', '58x44', '50x50', '300x300'], ['portrait', '300x400', '75x56', '50x50', '300x300'], ['sq', '300x300', '73x55', '58x58', '300x300'], ['round', '300x300', '162x128', '58x58', '300x300'], ['landscape', '400x250', '58x44', '58x58', '250x250'], ['custom', 'crop', '58x44', '50x50', '300x300']];
+  // 12 个基础色：文案 key → 色值 key（色点取当前风格的色值；主按钮文字固定白）
+  const SPEC_COLS = [['primary', 'primary'], ['lead', 'lead'], ['n1', 'neutral_1'], ['n2', 'neutral_2'], ['border', 'border'], ['bg1', 'bg_1'], ['homebg', 'home_bg'], ['bg2', 'bg_2'], ['a1', 'accent_1'], ['a2', 'accent_2'], ['a3', 'accent_3'], ['btntext', null]];
+  const SPEC_FS = { h5: [['44', 'pagetitle'], ['30', 'title'], ['24', 'input'], ['22', 'body'], ['20-18', 'hint']], pc: [['24', 'pagetitle'], ['22', 'title'], ['20', 'input'], ['16', 'body'], ['14', 'hint']] };
+  function specRows() {
+    const grp = (g, body, note) => `<section class="ct-spec-g"><div class="ct-spec-gh"><b>${S2(g)}</b>${note ? `<span>${S2(note)}</span>` : ''}</div>${body}</section>`;
+    const kv = (g) => `<div class="ct-spec-rows">${SPEC_KV[g].map((k) => `<div class="ct-spec-row"><span class="k">${S2('k-' + k)}</span><span class="v">${S2('v-' + k)}</span></div>`).join('')}</div>`;
+    const dim = (x) => (x === '-' ? S2('dash') : x === 'crop' ? S2('crop') : S2('dim-' + x));
+    const tbl = `<div class="ct-spec-tblw"><table class="ct-spec-tbl"><thead><tr>${['style', 'card', 'badge', 'fav', 'fallback'].map((k) => `<th>${S2('th-' + k)}</th>`).join('')}</tr></thead><tbody>${SPEC_CARDS.map(([k, ...ds]) => `<tr><td>${S2('cs-' + k)}${k === 'portrait' ? `<span class="ct-spec-inuse">${S2('inuse')}</span>` : ''}</td>${ds.map((x) => `<td>${dim(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const tg = PAL[C.tag] ? C.tag : 'classic';
+    const cols = `<div class="ct-spec-rows">${SPEC_COLS.map(([k, ck]) => `<div class="ct-spec-crow"><i style="background:${ck ? colOf(tg, ck) : '#FFFFFF'}" aria-hidden="true"></i><span class="n"><span>${S2('c-' + k)}</span><code>${S2('ck-' + k)}</code></span><span class="v">${S2('u-' + k)}</span></div>`).join('')}</div>`;
+    const fs = `<div class="ct-spec-rows">${['h5', 'pc'].map((p) => `<div class="ct-spec-row"><span class="k">${S2('k-' + p)}</span><span class="v ct-spec-fs">${SPEC_FS[p].map(([n, u]) => `<span><b>${S2('num-' + n)}</b>${S2('fu-' + u)}</span>`).join('')}</span></div>`).join('')}</div>`;
+    return `<div class="ct-spec-body"><p class="ct-spec-ext">${S2('ext-note')}</p>${grp('g1', kv('g1'))}${grp('g2', kv('g2'))}${grp('g3', kv('g3'))}${grp('g4', tbl, 'g4-note')}${grp('g5', cols, 'g5-note')}${grp('g6', fs)}${grp('g7', kv('g7'))}</div>`;
+  }
   const roBadge = () => `<span class="ct-ro">${ic('lock-fill')}${esc(t('ct/spec-readonly'))}</span>`;
   const specPop = () => `<div class="ct-spec-pop" role="dialog" aria-label="${esc(t('ct/spec-title'))}"><div class="ct-spec-h">${ic('cube-fill', 'ct-spec-ic')}<b>${esc(t('ct/spec-title'))}</b>${roBadge()}<span class="ct-spec-sub">${esc(t('ct/spec-sub'))}</span>${xBtn('ctSpecClose')}</div>${specRows()}<p class="ct-spec-src">${esc(t('ct/spec-source'))}</p></div>`;
   function specSheet() {
@@ -1150,7 +1166,7 @@
   document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'ct-prompt') { const mr = document.querySelector('[data-ct-hl]'); if (mr) mr.scrollTop = e.target.scrollTop; } }, true);
   window.AFTER_RENDER.push(() => { if (S.route === 'custom') hlSync(); });
   document.addEventListener('compositionend', (e) => { const el = e.target; if (el && el.id === 'ct-prompt') I.ctPrompt(el.value, el, null); });
-  A.ctSpec = () => { C.spec = !C.spec; };
+  A.ctSpec = () => { C.spec = !C.spec; if (C.spec && !mob()) requestAnimationFrame(() => { const el = document.querySelector('.ct-spec-pop'); if (el) el.scrollIntoView({ block: 'nearest' }); }); }; // 电脑弹层变高（12-01）：打开后把右栏滚到弹层完整可见
   A.ctSpecClose = () => { C.spec = false; };
   // 生成：右栏 / 手机 AI 抽屉 / 切换风格弹窗 / 结果页「重新生成」都走这里 → 扣点确认 → 生成中
   A.ctGenGo = () => {
@@ -1198,9 +1214,10 @@
       modulePrompts: mpBlocks(d).map((b) => ({ id: b.id, module: b.m, option: b.o, prompt: mpOf(b), edited: typeof b.pr === 'string' })),
       specPack: { version: sp.version, source: 'figma:' + src.figmaFile + '/' + src.node, inline: sp },
       outputs: { // 由排版 + 规范包算出来，业主不选
-        theme: { keys: ['primary', 'lead', 'neutral_1', 'neutral_2', 'border', 'bg_1', 'bg_2', 'accent_1', 'accent_2', 'accent_3', 'text_primary'], max: 11 },
+        theme: { keys: ['primary', 'lead', 'neutral_1', 'neutral_2', 'border', 'bg_1', 'home_bg', 'bg_2', 'accent_1', 'accent_2', 'accent_3', 'text_primary'], max: 12 }, // 12-01 加 home_bg（首页背景色，默认 = bg_1）
         banners: has('banner') ? [{ slot: 'banner:general', width: bn.width, height: bn.height, format: 'png', count: 3 }] : [],
-        icons: [has('gamemenu') && icon('gameType'), has('account') && icon('midNav.message'), icon('bottomNav', ((set('bottomNav') || {}).names || []).slice(0, 5), { states: ['default', 'active'] })].filter(Boolean),
+        // 12-01 中部导航 39 个（消息类 4 + 功能 35）、底部导航 21 个 × 两态，全部必须
+        icons: [has('gamemenu') && icon('gameType'), has('account') && icon('midNav.message'), has('account') && icon('midNav.feature'), icon('bottomNav', null, { states: ['default', 'active'] })].filter(Boolean),
         logo: false, gameCards: false,
       },
       cost: COST,

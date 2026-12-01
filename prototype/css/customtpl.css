@@ -397,8 +397,35 @@ body.ct-dragging, body.ct-dragging * { cursor: grabbing !important; user-select:
 .ct-spec-rows { --kw: 56px; display: flex; flex-direction: column; gap: 2px; padding: 2px var(--space-12); border-radius: var(--radius-md); background: var(--bg-sunken); }
 html[lang="en"] .ct-spec-rows, html[lang="vi"] .ct-spec-rows { --kw: 76px; }
 .ct-spec-row { display: flex; align-items: flex-start; gap: var(--space-12); }
-.ct-spec-row .k { flex: none; width: var(--kw); font-size: var(--fs-caption); line-height: var(--lh-caption); padding-top: 1px; color: var(--text-3); }
-.ct-spec-row .v { flex: 1; min-width: 0; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); color: var(--text); }
+.ct-spec-row .k { flex: none; width: var(--kw); font-size: var(--fs-caption); line-height: var(--lh-caption); padding-top: 1px; color: var(--text-2); }
+.ct-spec-row .v { flex: 1; min-width: 0; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+/* 12-01 规范包改版（Figma AIF/SpecPackPanel 66110:81628）：7 组，组标题加粗；行标题 / 表头 / 色值 key = --text-2，值 = --text */
+.ct-spec-body { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+.ct-spec-ext { margin: 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); }
+.ct-spec-g { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.ct-spec-gh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px var(--space-8); }
+.ct-spec-gh b { font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); font-weight: 600; color: var(--text); }
+.ct-spec-gh span { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); }
+.ct-spec-g .ct-spec-rows { padding: var(--space-6) var(--space-12); gap: var(--space-6); }
+/* 游戏卡片表格：右栏约 340 宽也放得下（小字号），再窄就在框内横向滚动，不撑破弹层 */
+.ct-spec-tblw { overflow-x: auto; border-radius: var(--radius-md); background: var(--bg-sunken); overscroll-behavior-x: contain; }
+.ct-spec-tbl { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ct-spec-tbl th, .ct-spec-tbl td { padding: 5px 4px; text-align: left; white-space: nowrap; color: var(--text); }
+.ct-spec-tbl th { white-space: normal; vertical-align: bottom; font-weight: 500; color: var(--text-2); border-bottom: var(--stroke-thin) solid var(--border); }
+.ct-spec-tbl th:first-child, .ct-spec-tbl td:first-child { padding-left: var(--space-8); white-space: normal; min-width: 64px; }
+.ct-spec-tbl th:last-child, .ct-spec-tbl td:last-child { padding-right: var(--space-8); }
+.ct-spec-tbl tr + tr td { border-top: var(--stroke-hairline, 0.5px) solid var(--border); }
+.ct-spec-inuse { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: var(--radius-full); background: var(--brand-subtle); color: var(--brand); font-size: 10px; line-height: 15px; font-weight: 500; vertical-align: 1px; white-space: nowrap; }
+/* 12 个基础色：色点（当前风格的色值）+ 名称 / key + 用途 */
+.ct-spec-crow { display: grid; grid-template-columns: 10px minmax(72px, 32%) 1fr; align-items: start; gap: var(--space-8); }
+.ct-spec-crow > i { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--border); }
+.ct-spec-crow .n { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text); }
+.ct-spec-crow .n code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; line-height: 16px; color: var(--text-2); overflow-wrap: anywhere; }
+.ct-spec-crow .v { min-width: 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text); }
+/* 字号：一行 5 个「数字 + 用途」，放不下折行 */
+.ct-spec-fs { display: flex; flex-wrap: wrap; gap: 2px var(--space-12); white-space: normal; }
+.ct-spec-fs > span { font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.ct-spec-fs b { margin-right: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ct-spec-src { margin: 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-3); }
 .scrim.ct-spec-scrim { z-index: 94; }
 .sheet.ct-sheet.is-spec { z-index: 95; display: flex; flex-direction: column; gap: var(--space-16); }
@@ -468,7 +495,11 @@ html[lang="en"] .ct-spec-rows, html[lang="vi"] .ct-spec-rows { --kw: 76px; }
 .ct-cmp-pr { position: relative; display: flex; flex-direction: column; gap: var(--space-8); }
 .ct-ai .ct-ta { height: 240px; }
 .ct-ai .ct-chip { max-width: 190px; }
-.ct-ai .ct-spec-pop { left: -8px; right: -8px; max-height: 300px; }
+.ct-ai .ct-spec-pop { left: -8px; right: -8px; max-height: min(520px, 70vh); } /* 12-01 内容变多：加高，内部滚动 */
+.ct-ai .ct-spec-pop { gap: var(--space-8); }
+.ct-ai .ct-spec-pop > * { flex: none; } /* 内容比弹层高时不压扁表头，整体在弹层内滚动 */
+.ct-ai .ct-spec-h { flex-wrap: wrap; row-gap: 2px; }
+.ct-ai .ct-spec-h .ct-spec-sub { flex: 1 0 100%; order: 1; } /* 右栏只有 ~340 宽：副标题换到标题下一行 */
 /* 手机底部：模块 + AI 生成（Figma N-M1） */
 .ct-mbar2 { flex: none; display: flex; gap: var(--space-12); padding: var(--space-10, 10px) var(--space-16) calc(10px + env(safe-area-inset-bottom)); background: var(--bg-surface); border-top: var(--stroke-hairline) solid var(--border); }
 .ct-mbar2 .btn { flex: 1; height: 44px; gap: var(--space-6); }
