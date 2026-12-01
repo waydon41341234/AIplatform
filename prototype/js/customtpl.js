@@ -117,14 +117,14 @@
   // 风格卡预览三色：主色 / 底板 / 点缀（Figma style/<风格>/primary · surface · accent）
   const TILE_SW = { 'brazil-green': ['#1e7a52', '#0f1a14', '#d9b45c'], platinum: ['#b5835a', '#fbf3e8', '#8a4a12'], 'night-green': ['#22c55e', '#111111', '#14b8a6'], 'fresh-blue': ['#0a7cff', '#ffffff', '#bcd8ff'], classic: ['#1677ff', '#eef3fb', '#ff8a00'] };
   // ---------- 11-30 v4 色值（11 个基础色 Key，Figma 30~35）：每个风格一套默认，可改（只存改过的），自定义 = 第 6 张风格卡 ----------
-  const CKEYS = ['primary', 'lead', 'neutral_1', 'neutral_2', 'neutral_3', 'border', 'bg_1', 'bg_2', 'accent_1', 'accent_2', 'accent_3'];
+  const CKEYS = ['primary', 'lead', 'neutral_1', 'neutral_2', 'neutral_3', 'border', 'bg_1', 'bg_2', 'home_bg', 'accent_1', 'accent_2', 'accent_3']; // 12-01 加 home_bg（首页背景色，默认 = bg_1）
   const PAL = {
-    classic: ['#1678FF', '#333333', '#666666', '#999999', '#CCCCCC', '#E3E3E3', '#F8F8F8', '#FFFFFF', '#04BE02', '#EA4E3D', '#FFAA09'],
-    'brazil-green': ['#1E7A52', '#FFFFFF', '#C9D6CE', '#8FA398', '#5C6E64', '#24382D', '#0F1A14', '#16251C', '#2FD27A', '#E5484D', '#D9B45C'],
-    platinum: ['#B5835A', '#3A2A1C', '#6B5A4A', '#9C8B7B', '#CBBFB2', '#EADFD2', '#FBF3E8', '#FFFFFF', '#3FA66B', '#D2553F', '#8A4A12'],
-    'night-green': ['#22C55E', '#FFFFFF', '#CCCCCC', '#8A8A8A', '#555555', '#2A2A2A', '#111111', '#1A1A1A', '#14B8A6', '#EF4444', '#F59E0B'],
-    'fresh-blue': ['#0A7CFF', '#1B2B45', '#4E5D78', '#8A97AD', '#C3CCDA', '#DCE6F4', '#EEF4FF', '#FFFFFF', '#12B76A', '#F04438', '#FF9F1C'],
-    custom: ['#7A5CFF', '#1F1A33', '#5E5873', '#9A94AD', '#CFCBDA', '#E6E1F5', '#F6F4FF', '#FFFFFF', '#16C784', '#F2495C', '#FFB020'],
+    classic: ['#1678FF', '#333333', '#666666', '#999999', '#CCCCCC', '#E3E3E3', '#F8F8F8', '#FFFFFF', '#F8F8F8', '#04BE02', '#EA4E3D', '#FFAA09'],
+    'brazil-green': ['#1E7A52', '#FFFFFF', '#C9D6CE', '#8FA398', '#5C6E64', '#24382D', '#0F1A14', '#16251C', '#0F1A14', '#2FD27A', '#E5484D', '#D9B45C'],
+    platinum: ['#B5835A', '#3A2A1C', '#6B5A4A', '#9C8B7B', '#CBBFB2', '#EADFD2', '#FBF3E8', '#FFFFFF', '#FBF3E8', '#3FA66B', '#D2553F', '#8A4A12'],
+    'night-green': ['#22C55E', '#FFFFFF', '#CCCCCC', '#8A8A8A', '#555555', '#2A2A2A', '#111111', '#1A1A1A', '#111111', '#14B8A6', '#EF4444', '#F59E0B'],
+    'fresh-blue': ['#0A7CFF', '#1B2B45', '#4E5D78', '#8A97AD', '#C3CCDA', '#DCE6F4', '#EEF4FF', '#FFFFFF', '#EEF4FF', '#12B76A', '#F04438', '#FF9F1C'],
+    custom: ['#7A5CFF', '#1F1A33', '#5E5873', '#9A94AD', '#CFCBDA', '#E6E1F5', '#F6F4FF', '#FFFFFF', '#F6F4FF', '#16C784', '#F2495C', '#FFB020'],
   };
   const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
   const normHex = (v) => { const m = HEX_RE.exec(String(v || '').trim()); if (!m) return null; let h = m[1]; if (h.length === 3) h = h.replace(/./g, (c) => c + c); return '#' + h.toUpperCase(); };
@@ -230,7 +230,7 @@
     sel: null, picker: false, pick: 'A', stage: 'edit', gen: null, res: null, past: [], future: [],
     zoom: 55, msheet: null, preview: false, rtab: 'ai', dlg: null, spec: false, open: null, // open：左栏展开选布局的模块 id
     lc: false, rc: false, taH: 0, ref: null, lw: (LS.get('ct.w') || {}).lw || 0, rw: (LS.get('ct.w') || {}).rw || 0, // lw/rw：拖边线调过的左右栏宽度（0 = 默认 264 / 340） // 11-30 v3：lc/rc 左右栏收起；taH 提示词框拖动后的高度（0 = 默认）；ref 参考图 {src, st: 'up'|'read'|'done'}
-    cols: okCols(saved.cols), crec: Array.isArray(saved.crec) ? saved.crec.map(normHex).filter(Boolean).slice(0, 7) : [], cpk: null, // cols：各风格改过的色值 {风格: {key: #HEX}}；crec：最近使用；cpk：打开取色器的 key
+    cols: okCols(saved.cols), cpk: null, pkv: null, pkMenu: false, colOpen: false, model: saved.model === 'gemini' ? 'gemini' : 'gpt', mmenu: false, // cols：各风格改过的色值 {风格: {key: #HEX}}；cpk：打开取色器的 key，pkv：取色器里还没应用的新颜色；colOpen：配色卡下拉的 12 色列表（默认收起）；model：生图模型（12-01）
   }, migCmp(saved))); // tag：选中的风格标签（null = 不选）；prompt：提示词；auto：提示词是标签默认、没改过（切语言跟着换）
   // 没改过的默认提示词跟着当前语言
   const syncAuto = () => { if (C.auto && C.tag) C.prompt = defPrompt(C.tag); };
@@ -276,7 +276,7 @@
   let savedSnap = '';
   window.AFTER_RENDER.push(() => {
     if (!C.doc) return;
-    const s = JSON.stringify({ doc: C.doc, tag: C.tag, prompt: C.prompt, auto: C.auto, last: C.last, cols: C.cols, crec: C.crec });
+    const s = JSON.stringify({ doc: C.doc, tag: C.tag, prompt: C.prompt, auto: C.auto, last: C.last, cols: C.cols, model: C.model });
     if (s !== savedSnap) { savedSnap = s; LS.set('ct', JSON.parse(s)); }
   });
   const mob = () => window.innerWidth < 840;
