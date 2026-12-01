@@ -152,10 +152,10 @@
   const ST = {
     blank: { top: 'T2', bn: 'BN1', fl: null, c: [] },
     classic: { top: 'T4', bn: 'BN1', fl: null, c: [['banner', 'B7'], ['notice', 'N1'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C1b', 'H1']] },
-    A: { top: 'T1', bn: 'BN1', fl: 'X1', c: [['banner', 'B5'], ['notice', 'N1'], ['account', 'M1'], ['gamemenu', 'G1'], ['zone', 'C1a', 'H1'], ['promo', 'P1'], ['zone', 'C5', 'H1'], ['jackpot', 'J2'], ['zone', 'C3', 'H1'], ['zone', 'C1b', 'H1'], ['rank', 'R1'], ['app', 'D1'], ['footer', 'F1']] },
-    B: { top: 'T3', bn: 'BN1', fl: null, c: [['banner', 'B7'], ['promo', 'P1'], ['jackpot', 'J1'], ['notice', 'N2'], ['gamemenu', 'G3'], ['zone', 'C1a', 'H2'], ['footer', 'F2']] },
-    C: { top: 'T2', bn: 'BN2', fl: 'X1', c: [['banner', 'B7'], ['notice', 'N3'], ['search', 'S1'], ['gamemenu', 'G2'], ['zone', 'C2', 'H3'], ['zone', 'C2', 'H3'], ['zone', 'C1b', 'H3'], ['zone', 'C2', 'H3'], ['app', 'D2'], ['footer', 'F3']] },
-    D: { top: 'T4', bn: 'BN2', fl: 'X2', c: [['banner', 'B7'], ['notice', 'N4'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C6', 'H4'], ['zone', 'C6', 'H4'], ['footer', 'F2']] },
+    A: { top: 'T1', bn: 'BN1', fl: 'X1', c: [['banner', 'B5'], ['notice', 'N1'], ['account', 'M1'], ['gamemenu', 'G1'], ['zone', 'C1a', 'H1'], ['promo', 'P1'], ['jackpot', 'J2']] },
+    B: { top: 'T3', bn: 'BN1', fl: null, c: [['banner', 'B7'], ['jackpot', 'J1'], ['notice', 'N2'], ['gamemenu', 'G3'], ['zone', 'C1a', 'H2']] },
+    C: { top: 'T2', bn: 'BN2', fl: 'X1', c: [['banner', 'B7'], ['notice', 'N3'], ['search', 'S1'], ['gamemenu', 'G2'], ['zone', 'C2', 'H3'], ['zone', 'C2', 'H3'], ['zone', 'C2', 'H3'], ['app', 'D2']] },
+    D: { top: 'T4', bn: 'BN2', fl: 'X2', c: [['banner', 'B7'], ['notice', 'N4'], ['account', 'M3'], ['gamemenu', 'G4'], ['zone', 'C6', 'H4']] },
   };
   const START_KEYS = ['blank', 'classic', 'A', 'B', 'C', 'D']; // 综合版1 = 第 2 张卡（Figma D1 65829:5185 / M1 65830:7300）
   let seq = 0;
