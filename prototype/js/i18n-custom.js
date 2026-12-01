@@ -507,13 +507,12 @@ Object.assign(window.I18N, {
   'ct/lim-msg': ['{m}最多 {n} 个，先删掉画布上的再添加', '{m}最多 {n} 個，先刪掉畫布上的再新增', '{m}: up to {n}. Delete one on the canvas first', '{m}: tối đa {n}. Hãy xóa bớt trên canvas trước'],
   // 11-30 v4 自定义色值（Figma 30~35）
   'ct/tag-custom': ['自定义', '自訂', 'Custom', 'Tùy chỉnh'],
-  'ct/style-sub-custom': ['11 个色值自己配', '11 個色值自己配', 'Set all 11 colors', 'Tự chọn 11 màu'],
-  'ct/prompt-custom': ['高端综合游戏应用首页界面设计，竖版移动端，九比十六比例，完整页面展示。\n成熟的商业产品设计，布局严谨，信息层级清晰，高清精致三维渲染。\n\n【整体视觉】\n配色完全按下方「色值」的 11 个颜色：主色用于主按钮、选中页签、导航选中态和 Banner 主色调；重要 / 次级 / 较弱 / 未输入依次用于标题、正文、说明文字和占位文字；描边用于卡片和分隔线；背景铺满页面，底板用于卡片；辅助绿、红、橙只用于状态、角标和关键数字。\n画面干净统一，不额外引入色值之外的颜色。', '高端綜合遊戲應用首頁介面設計，直版行動端，九比十六比例，完整頁面展示。\n成熟的商業產品設計，佈局嚴謹，資訊層級清晰，高清精緻三維渲染。\n\n【整體視覺】\n配色完全按下方「色值」的 11 個顏色：主色用於主按鈕、選中頁籤、導航選中態和 Banner 主色調；重要 / 次級 / 較弱 / 未輸入依次用於標題、內文、說明文字和佔位文字；描邊用於卡片和分隔線；背景鋪滿頁面，底板用於卡片；輔助綠、紅、橙只用於狀態、角標和關鍵數字。\n畫面乾淨統一，不額外引入色值之外的顏色。', 'Use exactly the 11 colors under [Colors]: primary for main buttons, selected tabs, active nav and banner key color; lead / neutral_1 / neutral_2 / neutral_3 for titles, body, captions and placeholders; border for cards and dividers; bg_1 for the page, bg_2 for cards; accent green / red / orange only for status, badges and key numbers. Clean and consistent, no colors outside the palette.', 'Dùng đúng 11 màu trong [Màu]: màu chính cho nút chính, tab đang chọn, điều hướng đang chọn và tông Banner; lead / neutral_1 / neutral_2 / neutral_3 cho tiêu đề, nội dung, chú thích và chữ gợi ý; border cho thẻ và vạch chia; bg_1 cho nền trang, bg_2 cho thẻ; xanh lá / đỏ / cam phụ chỉ cho trạng thái, huy hiệu và số quan trọng. Gọn, đồng bộ, không thêm màu ngoài bảng.'],
+  'ct/style-sub-custom': ['12 个色值自己配', '12 個色值自己配', 'Set all 12 colors', 'Tự chọn 12 màu'],
+  'ct/prompt-custom': ['高端综合游戏应用首页界面设计，竖版移动端，九比十六比例，完整页面展示。\n成熟的商业产品设计，布局严谨，信息层级清晰，高清精致三维渲染。\n\n【整体视觉】\n配色完全按下方「色值」的 12 个颜色：主色用于主按钮、选中页签、导航选中态和 Banner 主色调；重要 / 次级 / 较弱 / 未输入依次用于标题、正文、说明文字和占位文字；描边用于卡片和分隔线；背景铺满页面，底板用于卡片；辅助绿、红、橙只用于状态、角标和关键数字。\n画面干净统一，不额外引入色值之外的颜色。', '高端綜合遊戲應用首頁介面設計，直版行動端，九比十六比例，完整頁面展示。\n成熟的商業產品設計，佈局嚴謹，資訊層級清晰，高清精緻三維渲染。\n\n【整體視覺】\n配色完全按下方「色值」的 12 個顏色：主色用於主按鈕、選中頁籤、導航選中態和 Banner 主色調；重要 / 次級 / 較弱 / 未輸入依次用於標題、內文、說明文字和佔位文字；描邊用於卡片和分隔線；背景鋪滿頁面，底板用於卡片；輔助綠、紅、橙只用於狀態、角標和關鍵數字。\n畫面乾淨統一，不額外引入色值之外的顏色。', 'Use exactly the 12 colors under [Colors]: primary for main buttons, selected tabs, active nav and banner key color; lead / neutral_1 / neutral_2 / neutral_3 for titles, body, captions and placeholders; border for cards and dividers; bg_1 for the page, bg_2 for cards; accent green / red / orange only for status, badges and key numbers. Clean and consistent, no colors outside the palette.', 'Dùng đúng 12 màu trong [Màu]: màu chính cho nút chính, tab đang chọn, điều hướng đang chọn và tông Banner; lead / neutral_1 / neutral_2 / neutral_3 cho tiêu đề, nội dung, chú thích và chữ gợi ý; border cho thẻ và vạch chia; bg_1 cho nền trang, bg_2 cho thẻ; xanh lá / đỏ / cam phụ chỉ cho trạng thái, huy hiệu và số quan trọng. Gọn, đồng bộ, không thêm màu ngoài bảng.'],
   'ct/col-title': ['色值', '色值', 'Colors', 'Màu'],
-  'ct/col-hint': ['{s}的 11 个色值，可直接改', '{s}的 11 個色值，可直接改', 'The 11 colors of {s}; edit freely', '11 màu của {s}, sửa trực tiếp được'],
+  'ct/col-hint': ['{s}的 12 个色值，可直接改', '{s}的 12 個色值，可直接改', 'The 12 colors of {s}; edit freely', '12 màu của {s}, sửa trực tiếp được'],
   'ct/col-hint-custom': ['点色块取色，或直接输入色值', '點色塊取色，或直接輸入色值', 'Tap a swatch to pick, or type a hex value', 'Chạm ô màu để chọn, hoặc nhập mã màu'],
   'ct/col-reset': ['恢复默认', '恢復預設', 'Reset', 'Mặc định'],
-  'ct/col-recent': ['最近使用', '最近使用', 'Recent', 'Gần đây'],
   'ct/col-bad': ['色值格式不对，用 #RGB 或 #RRGGBB', '色值格式不對，用 #RGB 或 #RRGGBB', 'Use #RGB or #RRGGBB', 'Dùng #RGB hoặc #RRGGBB'],
   // 11-30 提示词汇总改版：模块默认提示词里的 {p}{c}{s}{a}{t} = 当前风格的 主色 / 卡片底 / 浅底 / 点缀 / 文字 叫法（顺序同下）；全局约束从风格提示词拆出来放在汇总最后
   'ct/cw-classic': ['蓝色|白|浅灰|橙|深灰', '藍色|白|淺灰|橙|深灰', 'blue|white|light grey|orange|dark grey', 'xanh|trắng|xám nhạt|cam|xám đậm'],
@@ -579,6 +578,9 @@ Object.assign(window.I18N, {
   'ct/ck-accent_1': ['辅助绿', '輔助綠', 'Accent green', 'Xanh lá phụ'],
   'ct/ck-accent_2': ['辅助红', '輔助紅', 'Accent red', 'Đỏ phụ'],
   'ct/ck-accent_3': ['辅助橙', '輔助橙', 'Accent orange', 'Cam phụ'],
+  'ct/ck-home_bg': ['首页背景', '首頁背景', 'Home background', 'Nền trang chủ'],
+  'ct/col-list': ['{s} · 12 个色值，点一行修改', '{s} · 12 個色值，點一行修改', '{s} · 12 colors, tap a row to edit', '{s} · 12 màu, chạm một dòng để sửa'],
+  'ct/pk-hint': ['点应用后，提示词里的色值同步更新', '點套用後，提示詞裡的色值同步更新', 'After you apply, the colors in the prompt update too', 'Sau khi áp dụng, màu trong câu lệnh sẽ cập nhật theo'],
   // ---------- 11-30 外部生图：导出素材提示词（js/ct-ext.js；Figma FikSmkYSPbP30PrjagWyYl「04-11-30 素材提示词 · 外部生图」66279:7763，变量 ct/ext-*）----------
   // 同名 key = Figma 变量；Figma 里写死「白金 / 13 个 / 0/10」的，这里换成 {s} {n} 等占位（白金 + Figma 那套布局时文字和 Figma 一致）。
   // 提示词正文（ct/ext-iN-prompt）不带开头的「【白金风格】…」：开头由 ct/ext-lead + 风格总述拼上（复制的是全文，卡片里只露「【白金风格】… 正文」）；

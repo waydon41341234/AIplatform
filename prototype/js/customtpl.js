@@ -476,27 +476,44 @@
 
   // ---------- 右栏：AI 生成整页（11-29 简化 v2，Figma N-D1 / N-D2 66203:28512：设计风格 5 张卡 + 提示词 + 右下生成按钮）----------
   // 同一套风格卡 / 提示词也用在：手机「AI 生成」抽屉（N-M3）、结果页「切换风格」大弹窗（N-D4b 66210:47256 / N-M5b 66210:47514）
+  // 12-01 V5（Figma 18 / 20 / 21）：每张卡 = 三色预览条 + 名称 + 下拉箭头；卡外层 div（不嵌套 button），主按钮点选风格，箭头展开 / 收起该风格的 12 色列表
   function styleTiles(cls = '') {
-    return `<div class="ct-stiles ${cls}" role="radiogroup" aria-label="${esc(t('ct/style-title'))}" ${cls === 'is-row' ? 'data-sk="ct-stiles"' : ''}>${TAG_KEYS.map((k) => { const on = C.tag === k, c = k === 'custom' ? ['primary', 'lead', 'accent_3'].map((x) => colOf('custom', x)) : TILE_SW[k]; return `<button class="ct-stile ${on ? 'is-on' : ''}" data-act="ctTag" data-arg="${k}" role="radio" aria-checked="${on}"><span class="ct-stile-pv" aria-hidden="true" ${k === 'custom' ? 'data-ct-cpv' : ''}><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><b class="ellipsis">${esc(tagName(k))}</b><small class="ellipsis">${esc(t('ct/style-sub-' + k))}</small></button>`; }).join('')}</div>`;
+    return `<div class="ct-stiles ${cls}" role="radiogroup" aria-label="${esc(t('ct/style-title'))}" ${cls === 'is-row' ? 'data-sk="ct-stiles"' : ''}>${TAG_KEYS.map((k) => { const on = C.tag === k, open = on && C.colOpen, c = k === 'custom' ? ['primary', 'lead', 'accent_3'].map((x) => colOf('custom', x)) : TILE_SW[k]; return `<div class="ct-stile ${on ? 'is-on' : ''} ${open ? 'is-open' : ''}"><button class="ct-stile-main" data-act="ctTag" data-arg="${k}" role="radio" aria-checked="${on}"><span class="ct-stile-pv" aria-hidden="true" ${k === 'custom' ? 'data-ct-cpv' : ''}><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><b class="ellipsis">${esc(tagName(k))}</b></button><button class="ct-stile-dd" data-act="ctColList" data-arg="${k}" aria-expanded="${open}" aria-label="${esc(t('ct/col-list', { s: tagName(k) }))}">${ic('caret-down')}</button></div>`; }).join('')}</div>`;
   }
-  const styleSec = (cls) => `<div class="ct-sec ct-ssec"><div class="ct-lab">${esc(t('ct/style-title'))}</div><p class="caption faint ct-shint">${esc(t('ct/style-hint'))}</p>${styleTiles(cls)}</div>${colSec()}`;
-  // 色值区（Figma 30 电脑一行一个：色块 + key + 中文名 + 色值框；手机 34 两列）：点色块 / 色值框在该行下方弹取色器
-  function colSec() {
-    const tg = C.tag; if (!PAL[tg]) return '';
-    const m = mob();
-    const rows = CKEYS.map((k) => { const v = colOf(tg, k), on = C.cpk === k; return `<div class="ct-colrow ${on ? 'is-on' : ''}" data-ct-col="${k}"><button class="ct-csw" data-act="ctColPick" data-arg="${k}" style="background:${v}" aria-label="${esc(t('ct/ck-' + k))} ${v}" aria-expanded="${on}"></button><span class="ct-cnames"><code>${k}</code><span>${esc(t('ct/ck-' + k))}</span></span><input class="ct-chex" data-input="ctHex_${k}" data-ct-hex="${k}" data-act="ctColPick" data-arg="${k}|in" value="${v}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${esc(t('ct/ck-' + k))}">${on && !m ? pickerHtml(v) : ''}</div>${on && m ? pickerHtml(v) : ''}`; }).join('');
-    const hint = tg === 'custom' ? t('ct/col-hint-custom') : t('ct/col-hint', { s: tagName(tg) });
-    return `<div class="ct-sec ct-colsec"><div class="ct-colh"><span class="ct-lab">${esc(t('ct/col-title'))}</span><span class="grow"></span><button class="ct-link ct-colreset" data-act="ctColReset" data-ct-colreset ${colEdited(tg) ? '' : 'hidden'}>${esc(t('ct/col-reset'))}</button></div><p class="caption faint ct-shint">${esc(hint)}</p><div class="ct-cols ${m ? 'is-m' : ''}" data-ct-cols>${rows}</div></div>`;
+  const styleSec = (cls) => `<div class="ct-sec ct-ssec"><div class="ct-lab">${esc(t('ct/style-title'))}</div>${styleTiles(cls)}${colSec(cls === '' && !mob())}</div>`;
+  // 色值列表（12-01 V5）：配色卡箭头展开才显示；一行一个（电脑 / 手机都是）：圆色点 + key + 中文名 + 色值框。点行打开取色器
+  //   fl = 取色器浮在右栏左侧（电脑编辑页右栏）；否则（手机 AI 抽屉、结果页切换风格弹窗）直接显示在该行下面
+  function colSec(fl) {
+    const tg = C.tag; if (!PAL[tg] || !C.colOpen) return '';
+    const rows = CKEYS.map((k) => { const v = colOf(tg, k), on = C.cpk === k, nm = esc(t('ct/ck-' + k)); return `<div class="ct-colrow ${on ? 'is-on' : ''}" data-ct-col="${k}"><button class="ct-crow" data-act="ctColPick" data-arg="${k}" aria-expanded="${on}" aria-label="${nm} ${v}"><span class="ct-csw" style="background:${v}"></span><code>${k}</code><span class="ct-cname">${nm}</span></button><input class="ct-chex" data-input="ctHex_${k}" data-ct-hex="${k}" value="${v}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${nm}"></div>${on && !fl ? pickerHtml('in-panel') : ''}`; }).join('');
+    return `<div class="ct-colsec"><div class="ct-colh"><span class="caption faint ellipsis">${esc(t('ct/col-list', { s: tagName(tg) }))}</span><span class="grow"></span><button class="ct-link ct-colreset" data-act="ctColReset" data-ct-colreset ${colEdited(tg) ? '' : 'hidden'}>${esc(t('ct/col-reset'))}</button></div><div class="ct-cols" data-ct-cols>${rows}</div>${C.cpk && fl && C.dlg !== 'cmp' ? `<div class="pk-float ct-pkf" data-ct-pkf>${pickerHtml('')}</div>` : ''}</div>`;
   }
-  // 取色器（不用库）：饱和度 / 亮度方块 + 色相条 + 色值框 + 最近使用
+  // 取色器（12-01 V5，样式同编辑器文字取色器 Figma ColorPicker 141:1372，复用 editor.css .picker / .pk-*）：
+  //   拖动 / 输入 / 推荐色只改 C.pkv（还没应用的新颜色），点「应用」才写进色值；取消 / Esc / 点外面 = 不保存
   let pk = { h: 0, s: 0, v: 0 };
+  const PK_SUG = ['#1678ff', '#c9963b', '#10b26c', '#7b4dff', '#ea4e3d', '#ff7a1a', '#06b0ea', '#1c2033']; // 推荐色，同 editor.js SUGGEST
   function hex2hsv(hex) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = Math.round(h * 60); if (h < 0) h += 360; return { h, s: mx ? d / mx : 0, v: mx }; }
   function hsv2hex({ h, s, v }) { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); }
-  function pickerHtml(v) {
-    const p = hex2hsv(v); if (hsv2hex(pk) !== v) pk = p;
-    const rec = C.crec.length ? `<div class="ct-cpk-rec"><span class="caption faint">${esc(t('ct/col-recent'))}</span><div>${C.crec.map((c) => `<button data-act="ctPkRec" data-arg="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div></div>` : '';
-    return `<div class="ct-cpk" data-ct-cpk role="dialog" aria-label="${esc(t('ct/col-title'))}"><div class="ct-cpk-sv" data-ct-sv style="background-color:hsl(${pk.h},100%,50%)"><i style="left:${pk.s * 100}%;top:${(1 - pk.v) * 100}%"></i></div><div class="ct-cpk-hue" data-ct-hue><i style="left:${(pk.h / 360) * 100}%"></i></div>
-      <div class="ct-cpk-row"><span class="ct-cpk-pv" style="background:${v}"></span><input class="ct-chex ct-cpk-hex" data-input="ctPkHex" data-ct-hex="${C.cpk}" value="${v}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX"></div>${rec}</div>`;
+  // 色块上的字：按亮度取黑 / 白（同 editor.js inkOn）
+  function inkOn(hex) {
+    const n = parseInt(String(hex).slice(1), 16), L = [n >> 16, (n >> 8) & 255, n & 255].map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    const lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? '#000' : '#fff';
+  }
+  function pickerHtml(cls) {
+    const k = C.cpk, cur = colOf(C.tag, k), v = C.pkv || cur; if (hsv2hex(pk) !== v) pk = hex2hsv(v);
+    const menu = C.pkMenu ? `<div class="menu keymenu" role="menu">${CKEYS.map((x) => `<button class="menu-item ${x === k ? 'is-on' : ''}" data-act="ctPkKey" data-arg="${x}" role="menuitem"><span class="sw" style="background:${colOf(C.tag, x)}"></span>${esc(t('ct/ck-' + x))}<span class="kk">${x}</span></button>`).join('')}</div>` : '';
+    const cp = esc(t('ed/hex-copy', { hex: v }));
+    return `<div class="picker ct-pk ${cls}" data-ct-cpk role="dialog" aria-label="${esc(t('ct/ck-' + k))}">
+      <div class="pk-head"><button class="pk-title" data-act="ctPkMenu" aria-haspopup="menu" aria-expanded="${C.pkMenu}"><span class="ellipsis">${esc(t('ct/ck-' + k))}</span>${ic('caret-down')}</button>${menu}<span class="caption faint pk-cap">${k}</span></div>
+      <div class="pk-cmp"><div style="background:${cur};color:${inkOn(cur)}">${t('ed/pick-current')}</div><div data-ct-pknew style="background:${v};color:${inkOn(v)}">${t('ed/pick-new')}</div></div>
+      <div class="pk-sv" data-ct-sv style="background:hsl(${pk.h},100%,50%)"><span class="pk-dot" style="left:${pk.s * 100}%;top:${(1 - pk.v) * 100}%;background:${v}"></span></div>
+      <div class="pk-h" data-ct-hue><span class="pk-dot" style="left:${(pk.h / 360) * 100}%;background:hsl(${pk.h},100%,50%)"></span></div>
+      <label class="pk-hex"><i data-ct-pksw style="background:${v}"></i><input data-input="ctPkHex" value="${v}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX"><button type="button" class="pk-copy" data-act="ctPkCopy" title="${cp}" aria-label="${cp}">${ic('copy', 'hc-ic hc-cp')}${ic('check', 'hc-ic hc-ok')}</button></label>
+      <div class="caption muted" style="margin-top:8px">${t('ed/pick-suggest')}</div>
+      <div class="pk-sug">${PK_SUG.map((c) => { const on = c.toUpperCase() === v; return `<button class="${on ? 'is-on' : ''}" style="background:${c}" title="${c.toUpperCase()}" aria-label="${c.toUpperCase()}" aria-pressed="${on}" data-act="ctPkSet" data-arg="${c}"></button>`; }).join('')}</div>
+      <div class="caption faint pk-hint" style="margin-bottom:10px">${esc(t('ct/pk-hint'))}</div>
+      <div class="pk-foot"><button class="btn btn-secondary btn-sm" data-act="ctPkCancel">${t('confirm/cancel')}</button><button class="btn btn-primary btn-sm" data-act="ctPkApply">${t('ed/pick-apply')}</button></div></div>`;
   }
   // 参考图卡（Figma AIF/RefCard 66223:55850）：已上传 → 点「按当前结构生成提示词 · 5 点」→ 读取中 → 已生成（绿勾）；缩图右上角 × 移除
   function refCard() {
@@ -731,7 +748,7 @@
     const f = d.fixed, bnH = REAL[f.bottomnav.o] ? REAL[f.bottomnav.o][1] : 0;
     const fl = f.float.hid || !REAL[f.float.o] ? '' : `<div class="ct-real-fl" style="bottom:${bnH + 24}px">${im(f.float.o)}</div>`;
     const col = (k) => (cols && normHex(cols[k])) || colOf(ctag, k);
-    const st = live ? `${window.CT_MODS.vars(dir, col)};background:${col('bg_1')}` : `background:${PAL[dir][CKEYS.indexOf('bg_1')]}`;
+    const st = live ? `${window.CT_MODS.vars(dir, col)};background:${(cols && !normHex(cols.home_bg) && normHex(cols.bg_1)) || col('home_bg')}` : `background:${PAL[dir][CKEYS.indexOf('home_bg')]}`; // 12-01：整页背景用 home_bg（首页背景；之前存的结果没有 home_bg 时沿用它的 bg_1）
     return `<div class="ct-real${live ? ` ctl ctl-${dir}` : ''}" role="img" aria-label="${esc(alt)}" style="zoom:${z};${st}">${live ? window.CT_MODS.css(dir) : ''}${im(f.topbar.o)}${body}${im(f.bottomnav.o)}${fl}</div>`;
   }
   const INCL = [['file-image-fill', 'ct/res-i-slices', 128], ['paint-brush-fill', 'ct/res-i-colors', 68], ['folder-fill', 'ct/res-i-comps', 42]];
@@ -949,7 +966,7 @@
   const dropSwap = () => { if (swapT) window.toastDrop(swapT); swapT = null; };
   A.ctTag = (k, el, e) => {
     if (!TAGS[k]) return false;
-    C.cpk = null;
+    closePk();
     syncAuto();
     if (C.tag === k) { if ((e && e.detail > 1) || Date.now() - tagAt < 500) return false; C.tag = null; C.auto = false; return; }
     const prev = { tag: C.tag, prompt: C.prompt, auto: C.auto }, swap = edited();
@@ -958,15 +975,45 @@
     dropSwap(); // 同一时间只留最近一次换标签的撤销
     swapT = window.toast(t('ct/tag-swapped', { s: tagName(k) }), { ms: 5000, hold: () => S.route !== 'custom' || C.stage === 'gen' || C.stage === 'result' && C.dlg !== 'cmp', action: () => { swapT = null; Object.assign(C, prev); syncAuto(); if (S.route === 'custom') window.render(); }, actionLabel: t('ed/undo') });
   };
-  // ---------- 11-30 v4 色值 / 取色器 ----------
-  // 点色块：开 / 关该行取色器；点色值框：打开（已开着就保持）
-  A.ctColPick = (arg) => { const [k, src] = String(arg).split('|'); if (!CKEYS.includes(k) || !PAL[C.tag]) return false; if (C.cpk === k && src === 'in') return false; C.cpk = C.cpk === k && src !== 'in' ? null : k; if (C.cpk) { pk = hex2hsv(colOf(C.tag, k)); cpkScroll = true; } };
-  let cpkScroll = false; // 刚打开的取色器滚进可视范围（右栏底部被生成按钮区挡住时）
-  window.AFTER_RENDER.push(() => { if (!cpkScroll) return; cpkScroll = false; const b = document.querySelector('[data-ct-cpk]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); });
-  A.ctColReset = () => { if (!colEdited(C.tag)) return false; delete C.cols[C.tag]; if (C.cpk) pk = hex2hsv(colOf(C.tag, C.cpk)); };
-  A.ctPkRec = (c) => { const h = normHex(c); if (!h || !C.cpk) return false; setCol(C.tag, C.cpk, h); pk = hex2hsv(h); };
-  const pushRec = (h) => { if (!h) return; C.crec = [h].concat(C.crec.filter((x) => x !== h)).slice(0, 7); };
-  // 改色值不整页重渲染：只更新色块、色值框（正在输入的那个不动）、取色器、自定义风格卡、恢复默认、右栏整段
+  // ---------- 12-01 V5 色值列表 / 取色器 ----------
+  const closePk = () => { C.cpk = null; C.pkv = null; C.pkMenu = false; };
+  // 配色卡下拉箭头：不是当前风格 → 先选中（同点卡片，但不会触发「再点取消」）再展开；是当前风格 → 展开 / 收起
+  A.ctColList = (k, el, e) => {
+    if (!TAGS[k]) return false;
+    closePk();
+    if (C.tag !== k) { A.ctTag(k, el, e); C.colOpen = true; } else C.colOpen = !C.colOpen;
+  };
+  // 点行（色点 / 名称）：开 / 关该行取色器（未应用的值丢掉）
+  A.ctColPick = (k) => { if (!CKEYS.includes(k) || !PAL[C.tag]) return false; if (C.cpk === k) { closePk(); return; } pkOpen(k); };
+  let pkScroll = false; // 刚打开：把该行（行内取色器则连取色器）滚进可视范围（右栏底部被生成按钮区挡住时）
+  function pkOpen(k) { C.cpk = k; C.pkv = colOf(C.tag, k); C.pkMenu = false; pk = hex2hsv(C.pkv); pkScroll = true; }
+  A.ctColReset = () => { if (!colEdited(C.tag)) return false; delete C.cols[C.tag]; if (C.cpk) pkOpen(C.cpk); };
+  // 取色器：标题 Key 下拉 / 切换 Key / 推荐色 / 复制 / 取消 / 应用
+  A.ctPkMenu = () => { if (!C.cpk) return false; C.pkMenu = !C.pkMenu; };
+  A.ctPkKey = (k) => { if (!CKEYS.includes(k) || !PAL[C.tag]) return false; pkOpen(k); };
+  A.ctPkSet = (c) => { const h = normHex(c); if (!h || !C.cpk) return false; C.pkv = h; pk = hex2hsv(h); pkPatch(); return false; };
+  A.ctPkCancel = () => { closePk(); };
+  A.ctPkApply = () => { if (!C.cpk || !PAL[C.tag]) return false; setCol(C.tag, C.cpk, C.pkv || colOf(C.tag, C.cpk)); closePk(); };
+  A.ctPkCopy = (a, el) => {
+    const hex = C.pkv; if (!hex) return false;
+    const ok = () => { if (el) { el.classList.add('is-copied'); setTimeout(() => el.classList.remove('is-copied'), 1500); } window.toast(t('ed/hex-copied', { hex })); };
+    const fb = () => { let done = false; try { const x = document.createElement('textarea'); x.value = hex; x.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(x); x.select(); done = document.execCommand('copy'); x.remove(); } catch (er) { done = false; } if (done) ok(); else window.toast(t('ed/hex-copy-fail'), { info: true }); };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(hex).then(ok, fb); else fb();
+    return false;
+  };
+  // 取色器打补丁（拖动 / 输入 / 推荐色）：只更新取色器里的预览，不改色值、不整页重渲染
+  function pkPatch() {
+    const box = document.querySelector('[data-ct-cpk]'); if (!box || !C.cpk) return;
+    const v = C.pkv, sv = box.querySelector('[data-ct-sv]'), sd = sv.querySelector('.pk-dot'), hd = box.querySelector('[data-ct-hue] .pk-dot'), nw = box.querySelector('[data-ct-pknew]');
+    sv.style.background = `hsl(${pk.h},100%,50%)`; sd.style.left = pk.s * 100 + '%'; sd.style.top = (1 - pk.v) * 100 + '%'; sd.style.background = v;
+    hd.style.left = (pk.h / 360) * 100 + '%'; hd.style.background = `hsl(${pk.h},100%,50%)`;
+    nw.style.background = v; nw.style.color = inkOn(v);
+    box.querySelector('[data-ct-pksw]').style.background = v;
+    const inp = box.querySelector('[data-input="ctPkHex"]'); if (inp !== document.activeElement) { inp.value = v; inp.classList.remove('is-err'); }
+    box.querySelectorAll('.pk-sug button').forEach((b) => { const on = b.dataset.arg.toUpperCase() === v; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    const cp = box.querySelector('.pk-copy'); if (cp) { const tt = t('ed/hex-copy', { hex: v }); cp.title = tt; cp.setAttribute('aria-label', tt); }
+  }
+  // 改色值不整页重渲染：只更新色点、色值框（正在输入的那个不动）、自定义风格卡、恢复默认、右栏整段
   function colPatch() {
     const tg = C.tag; if (!PAL[tg]) return;
     const ae = document.activeElement;
@@ -975,58 +1022,84 @@
       const sw = row.querySelector('.ct-csw'); if (sw) sw.style.background = v;
       row.querySelectorAll('[data-ct-hex]').forEach((inp) => { if (inp !== ae) { inp.value = v; inp.classList.remove('is-err'); } });
     });
-    const box = document.querySelector('[data-ct-cpk]');
-    if (box && C.cpk) {
-      const v = colOf(tg, C.cpk);
-      box.querySelector('[data-ct-sv]').style.backgroundColor = `hsl(${pk.h},100%,50%)`;
-      const sh = box.querySelector('[data-ct-sv] i'); sh.style.left = pk.s * 100 + '%'; sh.style.top = (1 - pk.v) * 100 + '%';
-      box.querySelector('[data-ct-hue] i').style.left = (pk.h / 360) * 100 + '%';
-      box.querySelector('.ct-cpk-pv').style.background = v;
-    }
     if (tg === 'custom') document.querySelectorAll('[data-ct-cpv] i').forEach((n, i) => { n.style.background = colOf('custom', ['primary', 'lead', 'accent_3'][i]); });
     const r = document.querySelector('[data-ct-colreset]'); if (r) r.hidden = !colEdited(tg);
     syncFull();
   }
-  // 色值框输入：合法（#RGB / #RRGGBB，可不带 #）立即生效；不合法标红不保存，离开输入框恢复成当前色值
+  // 行内色值框输入：合法（#RGB / #RRGGBB，可不带 #）立即生效；不合法标红不保存，离开输入框恢复成当前色值
+  //   正在取这一行的颜色时，取色器的「当前」「新颜色」一起换成输入的值
   function hexIn(k, v, el) {
     const h = normHex(v);
     el.classList.toggle('is-err', !h && v.trim() !== '');
     el.title = h || v.trim() === '' ? '' : t('ct/col-bad');
     if (!h || !PAL[C.tag]) return false;
-    setCol(C.tag, k, h); if (C.cpk === k) pk = hex2hsv(h);
+    setCol(C.tag, k, h);
     colPatch();
+    if (C.cpk === k) { C.pkv = h; pk = hex2hsv(h); const cur = document.querySelector('[data-ct-cpk] .pk-cmp > div'); if (cur) { cur.style.background = h; cur.style.color = inkOn(h); } pkPatch(); }
     return false;
   }
   CKEYS.forEach((k) => { I['ctHex_' + k] = (v, el) => hexIn(k, v, el); });
-  I.ctPkHex = (v, el) => (C.cpk ? hexIn(C.cpk, v, el) : false);
+  // 取色器里的 HEX 框：合法值只更新新颜色（C.pkv）
+  I.ctPkHex = (v, el) => {
+    const h = normHex(v);
+    el.classList.toggle('is-err', !h && v.trim() !== '');
+    if (h && C.cpk) { C.pkv = h; pk = hex2hsv(h); pkPatch(); }
+    return false;
+  };
   document.addEventListener('focusout', (e) => {
-    const el = e.target; if (S.route !== 'custom' || !el || !el.dataset || !el.dataset.ctHex || !PAL[C.tag]) return;
+    const el = e.target; if (S.route !== 'custom' || !el || !el.dataset || !PAL[C.tag]) return;
+    if (el.dataset.input === 'ctPkHex') { if (C.pkv && el.value !== C.pkv) { el.value = C.pkv; el.classList.remove('is-err'); } return; }
+    if (!el.dataset.ctHex) return;
     const v = colOf(C.tag, el.dataset.ctHex);
     if (normHex(el.value) === v && el.value !== v) el.value = v; // 补全 #、大写
     if (!normHex(el.value)) { el.value = v; el.classList.remove('is-err'); el.title = ''; }
-    if (colEdited(C.tag) && C.cols[C.tag][el.dataset.ctHex]) pushRec(v);
   });
-  // 取色器拖动：方块（饱和度 × 亮度）/ 色相条；拖的时候只打补丁，松手记入最近使用并重渲染
+  // 取色器拖动：方块（饱和度 × 亮度）/ 色相条；只改 C.pkv 并打补丁
   document.addEventListener('pointerdown', (e) => {
     const sv = e.target.closest && e.target.closest('[data-ct-sv]'), hue = !sv && e.target.closest && e.target.closest('[data-ct-hue]');
     if (!sv && !hue || !C.cpk || !PAL[C.tag]) return;
     e.preventDefault();
-    const el = sv || hue, k = C.cpk;
+    const el = sv || hue;
     const at = (ev) => {
       const r = el.getBoundingClientRect(), x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
       if (sv) { pk.s = x; pk.v = 1 - y; } else pk.h = Math.round(x * 360) % 360;
-      setCol(C.tag, k, hsv2hex(pk)); colPatch();
+      C.pkv = hsv2hex(pk); pkPatch();
     };
     at(e);
-    const up = () => { document.removeEventListener('pointermove', at); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); pushRec(colOf(C.tag, k)); window.render(); };
+    const up = () => { document.removeEventListener('pointermove', at); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); };
     document.addEventListener('pointermove', at); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   });
-  // 点取色器 / 色值行以外的地方：收起取色器
+  // 点取色器 / 当前行以外的地方：收起取色器（不保存）；取色器里点 Key 下拉以外：收起下拉
   document.addEventListener('click', (e) => {
     if (S.route !== 'custom' || !C.cpk || !e.target.closest) return;
-    if (e.target.closest('[data-ct-cpk]') || e.target.closest('.ct-csw') || e.target.closest('.ct-chex')) return;
-    C.cpk = null; if (!e.target.closest('[data-act]')) window.render();
+    const inPk = e.target.closest('[data-ct-cpk]');
+    // 点到的动作返回 false（不重渲染）时也要收起：等动作跑完再看一眼
+    const later = (stale) => setTimeout(() => { if (S.route === 'custom' && stale()) window.render(); });
+    if (inPk) { if (C.pkMenu && !e.target.closest('.keymenu') && !e.target.closest('[data-act="ctPkMenu"]')) { C.pkMenu = false; later(() => !C.pkMenu && document.querySelector('[data-ct-cpk] .keymenu')); } return; }
+    if (e.target.closest('.ct-colrow.is-on') || e.target.closest('.ct-crow')) return;
+    closePk();
+    if (e.target.closest('.ct-chex')) { // 点别的行的色值框：不重渲染（免得丢焦点），直接拿掉取色器
+      document.querySelectorAll('[data-ct-pkf], [data-ct-cpk]').forEach((n) => n.remove());
+      document.querySelectorAll('.ct-colrow.is-on').forEach((n) => { n.classList.remove('is-on'); const b = n.querySelector('.ct-crow'); if (b) b.setAttribute('aria-expanded', 'false'); });
+      return;
+    }
+    later(() => !C.cpk && document.querySelector('[data-ct-cpk]'));
   }, true);
+  // 电脑右栏：取色器 fixed 浮在右栏左侧，右边离右栏左边线 12，顶边对齐当前行，超出视口上下夹住；右栏滚动 / 窗口变化时重算
+  function placePk() {
+    const f = document.querySelector('[data-ct-pkf]'); if (!f) return;
+    const pane = document.querySelector('.ct-right'), row = document.querySelector('.ct-right .ct-colrow.is-on'); if (!pane || !row) return;
+    const pr = pane.getBoundingClientRect(), rr = row.getBoundingClientRect(), H = f.offsetHeight, W = f.offsetWidth;
+    f.style.left = Math.max(8, pr.left - 12 - W) + 'px';
+    f.style.top = Math.max(8, Math.min(rr.top, window.innerHeight - H - 8)) + 'px';
+  }
+  window.AFTER_RENDER.push(() => {
+    if (S.route !== 'custom') return;
+    if (pkScroll) { pkScroll = false; const n = document.querySelector('[data-ct-cpk].in-panel') || document.querySelector('.ct-colrow.is-on'); if (n && n.scrollIntoView) n.scrollIntoView({ block: 'nearest' }); }
+    placePk();
+  });
+  document.addEventListener('scroll', (e) => { if (C.cpk && e.target && e.target.closest && e.target.closest('.ct-right')) placePk(); }, true);
+  window.addEventListener('resize', () => { if (C.cpk) placePk(); });
   A.ctRestore = () => { if (!C.tag) return false; C.prompt = defPrompt(C.tag); C.auto = true; };
   // ---------- 12-01：生图模型下拉 / 11-30 v3：参考图生成提示词 ----------
   A.ctModel = (m) => { if (m !== 'gpt' && m !== 'gemini') return false; C.model = m; C.mmenu = false; }; // C.model 渲染后自动存本机
@@ -1293,7 +1366,7 @@
   // Esc：关掉本页弹层（core 的 Esc 只管 S.*）；顺序：规范包 → 生成弹窗 → …
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || S.route !== 'custom' || S.dialog || S.sheet) return;
-    if (C.cpk) C.cpk = null; else if (C.spec) C.spec = false; else if (C.picker) C.picker = false; else if (C.dlg) C.dlg = null; else if (C.msheet) C.msheet = null; else if (C.preview) C.preview = false; else if (C.open) C.open = null; else if (C.sel) C.sel = null; else return;
+    if (C.pkMenu && C.cpk) C.pkMenu = false; else if (C.cpk) closePk(); else if (C.spec) C.spec = false; else if (C.picker) C.picker = false; else if (C.dlg) C.dlg = null; else if (C.msheet) C.msheet = null; else if (C.preview) C.preview = false; else if (C.open) C.open = null; else if (C.sel) C.sel = null; else return;
     window.render();
   });
 
