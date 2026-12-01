@@ -547,9 +547,11 @@
   const costLine = (m) => `<div class="ct-cmp-cost"><b class="${window.canAfford(COST) ? '' : 'err-text'}">${esc(t('ct/cost-n', { n: COST }))}</b><span>${esc(t(m ? 'ct/balance-eta-m' : 'ct/balance-eta', { n: num(S.credits) }))}</span></div>`;
   const goBtn = (lab, cls = '') => { const go = canGo(); return `<button class="btn btn-primary ct-go ${cls} ${go ? '' : 'is-disabled'}" data-act="ctGenGo" data-ct-go ${go ? '' : 'disabled'}>${ic('sparkle-fill', 'ic-16')}${esc(lab)}</button>`; };
   // 11-30 外部生图入口（Figma 04-11-30 E0）：「AI 一键生成」下面「导出素材提示词 · 免费」+ 说明（js/ct-ext.js）
-  const extEntry = () => (window.CT_EXT ? window.CT_EXT.entry() : '');
+  // 12-01 10:20 Waydon：「先出页面 · 再换素材」「导出素材提示词」两个入口先从 HTML 下掉（代码保留，改 SHOW_EXT = true 恢复）
+  const SHOW_EXT = false;
+  const extEntry = () => (SHOW_EXT && window.CT_EXT ? window.CT_EXT.entry() : '');
   // 11-30 新模块「先出页面 · 再换素材」（Figma 04-11-30 P0，js/ct-pf.js）：放在「导出素材提示词」上面
-  const pfEntry = () => (window.CT_PF ? window.CT_PF.entry() : '');
+  const pfEntry = () => (SHOW_EXT && window.CT_PF ? window.CT_PF.entry() : '');
   function aiPanel() {
     syncAuto();
     return `<div class="ct-ai"><div class="ct-ph ct-ai-h"><div class="grow"><h3>${esc(t('ct/right-title'))}</h3><p class="caption faint">${esc(t('ct/right-sub'))}</p></div></div>
